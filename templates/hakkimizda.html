@@ -28,12 +28,9 @@
             </div>
             <div class="col-lg-6">
                 <div class="about-image-wrapper">
-                    <div style="width: 100%; height: 450px; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); display: flex; align-items: center; justify-content: center; border-radius: 16px;">
-                        <div style="text-align: center;">
-                            <i class="bi bi-buildings" style="font-size: 7rem; color: rgba(201,168,76,0.25);"></i>
-                            <div style="margin-top: 20px; color: rgba(201,168,76,0.3); font-size: 1.3rem; font-weight: 700; letter-spacing: 4px;">ONHAS YAPI</div>
-                            <p style="color: rgba(255,255,255,0.2); margin-top: 10px; font-size: 0.9rem;">Güzelbahçe / İzmir</p>
-                        </div>
+                    <div class="ph-panel" style="height: 450px;">
+                        <img src="{{ url_for('static', filename='img/onhas-logo-light.svg') }}" class="ph-ink-light" alt="Onhas İnşaat">
+                        <img src="{{ url_for('static', filename='img/onhas-logo.svg') }}" class="ph-ink-dark" alt="Onhas İnşaat">
                     </div>
                 </div>
             </div>
@@ -46,7 +43,7 @@
     <div class="container py-4">
         <div class="row g-4">
             <div class="col-md-6">
-                <div class="value-card" style="border-left: 3px solid var(--gold);">
+                <div class="value-card" style="border-left: 3px solid var(--accent);">
                     <div class="value-icon">
                         <i class="bi bi-bullseye"></i>
                     </div>
@@ -55,7 +52,7 @@
                 </div>
             </div>
             <div class="col-md-6">
-                <div class="value-card" style="border-left: 3px solid var(--gold);">
+                <div class="value-card" style="border-left: 3px solid var(--accent);">
                     <div class="value-icon">
                         <i class="bi bi-eye"></i>
                     </div>
@@ -121,11 +118,11 @@
             {% for uye in ekip_uyeleri %}
             <div class="col-md-6 col-lg-3">
                 <div class="value-card">
-                    <div style="width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-hover)); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 2rem; color: var(--dark-bg); font-weight: 900;">
+                    <div style="width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent-hover)); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 2rem; color: var(--bg); font-weight: 900;">
                         {{ uye.ad[:1] }}{{ uye.soyad[:1] }}
                     </div>
                     <h4>{{ uye.ad }} {{ uye.soyad }}</h4>
-                    <p style="color: var(--gold); font-size: 0.85rem; font-weight: 500; margin-bottom: 8px;">{{ uye.unvan }}</p>
+                    <p style="color: var(--accent); font-size: 0.85rem; font-weight: 500; margin-bottom: 8px;">{{ uye.unvan }}</p>
                     <p>{{ uye.aciklama or '' }}</p>
                 </div>
             </div>

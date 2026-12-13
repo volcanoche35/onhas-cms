@@ -86,6 +86,13 @@ def close_db(exc=None):
         db.close()
 
 
+# Bu anahtarlar "içerik" formundan gelse de settings tablosuna yazılır
+SETTING_KEYS = {
+    "site_title", "site_description", "email", "telefon", "adres", "harita_embed",
+    "whatsapp", "instagram_url", "instagram_kullanici", "slogan",
+}
+
+
 def init_db():
     """Create tables and seed default data."""
     db = sqlite3.connect(DB_PATH)
@@ -146,16 +153,21 @@ def init_db():
 
     # --- seed contents ---
     default_contents = {
-        "hero_title":       "Onhas Yapı",
-        "hero_subtitle":    "Geleceği İnşa Ediyoruz",
-        "hero_description": "Güzelbahçe ve İzmir genelinde modern, güvenilir ve kaliteli inşaat çözümleri sunuyoruz.",
-        "about_title":      "Hakkımızda",
-        "about_text":       "Onhas Yapı olarak yılların verdiği tecrübeyle, her projede mükemmelliği hedefliyoruz.",
-        "contact_phone":    "+90 533 640 09 37",
-        "contact_address":  "Güzelbahçe / İzmir",
-        "whatsapp_number":  "905336400937",
-        "instagram_url":    "https://instagram.com/onhasyapi",
-        "footer_text":      "© 2024 Onhas Yapı. Tüm hakları saklıdır.",
+        # Hero (3 satır ayrı ayrı düzenlenir)
+        "hero_baslik":          "Geleceğe",
+        "hero_baslik_vurgu":    "Sağlam Temeller",
+        "hero_baslik_son":      "Atıyoruz",
+        "hero_aciklama":        "Modern inşaat teknikleri ve kaliteli malzemelerle hayallerinizdeki yapıları gerçeğe dönüştürüyoruz.",
+        # Hakkımızda
+        "hakkimizda_baslik":    "Güvenle İnşa Ediyoruz",
+        "hakkimizda_ozet":      "Onhas Yapı olarak İzmir Güzelbahçe merkezli faaliyetlerimizle konut, ticari yapı ve endüstriyel projelerde kalite ve güveni ön planda tutuyoruz.",
+        "hakkimizda_metin":     "Modern inşaat teknikleri, deneyimli ekibimiz ve kaliteli malzeme anlayışımızla her projede müşteri memnuniyetini en üst seviyede tutuyoruz.",
+        "misyon_baslik":        "Misyonumuz",
+        "misyon_metin":         "Her projede güvenilir, dayanıklı ve estetik yapılar üretmek.",
+        "vizyon_baslik":        "Vizyonumuz",
+        "vizyon_metin":         "İzmir'de kaliteli yapı denince akla gelen ilk firmalardan biri olmak.",
+        "neler_yaptik_aciklama": "Hizmetlerimiz, çalışma sürecimiz ve referanslarımız hakkında detaylı bilgi.",
+        "footer_aciklama":      "Güvenle inşa ediyor, geleceğe sağlam temeller atıyoruz.",
     }
     for key, value in default_contents.items():
         cur.execute(
@@ -237,6 +249,25 @@ def get_setting(key, default=""):
     return row["value"] if row else default
 
 
+ISTATISTIK_ETIKET = (
+    ("yil", "Yıllık Tecrübe"),
+    ("proje", "Tamamlanan Proje"),
+    ("musteri", "Mutlu Müşteri"),
+    ("ekip", "Uzman Ekip"),
+)
+
+
+def _istatistikler():
+    """Yalnızca admin panelinden gerçekten girilmiş istatistikleri döndürür.
+    Boş bırakılan sayı uydurulmaz — ilgili kart hiç gösterilmez."""
+    sonuc = {}
+    for key, etiket in ISTATISTIK_ETIKET:
+        deger = (get_content(f"istatistik_{key}", "") or "").strip()
+        if deger:
+            sonuc[key] = {"deger": deger, "etiket": etiket}
+    return sonuc
+
+
 def get_content(key, default=""):
     db = get_db()
     row = db.execute("SELECT value FROM contents WHERE key = ?", (key,)).fetchone()
@@ -268,7 +299,7 @@ def inject_site():
         def __getattr__(self, name):
             return attrs.get(name)
     
-    return {"site": DynamicSite()}
+    return {"site": DynamicSite(), "now": datetime.now()}
 
 
 # ---------------------------------------------------------------------------
@@ -287,12 +318,7 @@ def index():
         projects=projects,
         get_content=get_content,
         get_setting=get_setting,
-        istatistikler={
-            "yil": get_content("istatistik_yil", "20+"),
-            "proje": get_content("istatistik_proje", "150+"),
-            "musteri": get_content("istatistik_musteri", "200+"),
-            "ekip": get_content("istatistik_ekip", "50+"),
-        },
+        istatistikler=_istatistikler(),
         one_cikan_projeler=projects,
         hizmetler=[
             {"icon": "building", "title": "Konut İnşaatı", "description": "Modern yaşam alanları, villa ve apartman projeleri."},
@@ -429,6 +455,11 @@ def admin_panel():
     content_count = db.execute("SELECT COUNT(*) as cnt FROM contents").fetchone()["cnt"]
     project_count = db.execute("SELECT COUNT(*) as cnt FROM projects").fetchone()["cnt"]
     setting_count = db.execute("SELECT COUNT(*) as cnt FROM settings").fetchone()["cnt"]
+    devam_eden = db.execute("SELECT COUNT(*) as cnt FROM projects WHERE status='devam'").fetchone()["cnt"]
+    tamamlanan = db.execute("SELECT COUNT(*) as cnt FROM projects WHERE status='bitti'").fetchone()["cnt"]
+    fotolu = db.execute(
+        "SELECT COUNT(*) as cnt FROM projects WHERE image IS NOT NULL AND TRIM(image) <> ''"
+    ).fetchone()["cnt"]
 
     return render_template(
         "admin/dashboard.html",
@@ -437,10 +468,10 @@ def admin_panel():
         setting_count=setting_count,
         get_setting=get_setting,
         istatistikler={
-            "yil": get_content("istatistik_yil", "20+"),
-            "proje": get_content("istatistik_proje", "150+"),
-            "musteri": get_content("istatistik_musteri", "200+"),
-            "ekip": get_content("istatistik_ekip", "50+"),
+            "toplam_proje": project_count,
+            "devam_eden": devam_eden,
+            "tamamlanan": tamamlanan,
+            "toplam_foto": fotolu,
         },
     )
 
@@ -451,19 +482,32 @@ def admin_icerik():
     db = get_db()
 
     if request.method == "POST":
-        for key in request.form:
-            if key.startswith("content_"):
-                content_key = key.replace("content_", "")
-                value = request.form.get(key, "")
-                content_type = request.form.get(f"type_{content_key}", "text")
+        skip = {"csrf_token", "submit", "action"}
+        saved = 0
+        for key, value in request.form.items():
+            if key in skip or key.startswith("type_"):
+                continue
+            content_key = key[len("content_"):] if key.startswith("content_") else key
+            if not content_key or content_key in skip:
+                continue
+            content_type = request.form.get(f"type_{content_key}", "text")
 
+            if content_key in SETTING_KEYS:
                 db.execute(
-                    """UPDATE contents SET value = ?, type = ?, updated_at = datetime('now','localtime')
-                       WHERE key = ?""",
-                    (value, content_type, content_key),
+                    """INSERT INTO settings (key, value) VALUES (?, ?)
+                       ON CONFLICT(key) DO UPDATE SET value = excluded.value""",
+                    (content_key, value),
                 )
+            else:
+                db.execute(
+                    """INSERT INTO contents (key, value, type) VALUES (?, ?, ?)
+                       ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+                           type = excluded.type, updated_at = datetime('now','localtime')""",
+                    (content_key, value, content_type),
+                )
+            saved += 1
         db.commit()
-        flash("İçerikler başarıyla güncellendi.", "success")
+        flash(f"İçerikler kaydedildi ({saved} alan güncellendi).", "success")
         return redirect(url_for("admin_icerik"))
 
     contents = db.execute(
