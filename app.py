@@ -57,10 +57,37 @@ login_attempts = defaultdict(list)
 BRUTE_FORCE_MAX = 5       # 5 başarısız deneme
 BRUTE_FORCE_WINDOW = 60   # 60 saniye içinde
 
+# --- Kazıma / toplu istek koruması (IP başına kayan pencere) ---
+RATE_LIMIT = 90           # 60 saniyede izin verilen istek
+RATE_WINDOW = 60
+rate_buckets = defaultdict(list)
+PRIVATE_PREFIXES = ("10.", "172.16.", "172.17.", "172.18.", "172.19.", "192.168.",
+                    "127.", "::1", "fc", "fd")
+
+
+def client_ip():
+    """Traefik arkasında gerçek istemci IP'si X-Forwarded-For'un ilk değeridir."""
+    xff = request.headers.get("X-Forwarded-For", "")
+    if xff:
+        return xff.split(",")[0].strip()
+    return request.remote_addr or "unknown"
+
+
+def _is_private(ip):
+    return ip.startswith(PRIVATE_PREFIXES)
+
+
+def url_href(tel):
+    """Telefon numarasından tel: bağlantısı üret (boşluk/parantez temizlenir)."""
+    cleaned = "".join(ch for ch in (tel or "") if ch.isdigit() or ch == "+")
+    if cleaned and not cleaned.startswith("+"):
+        cleaned = "+" + cleaned
+    return "tel:" + cleaned
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "instance", "onhas.db")
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
-ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp", "svg", "mp4", "pdf"}
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp", "mp4", "pdf"}  # svg bilinçli olarak yok: uploads same-origin servis ediliyor
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16 MB
@@ -280,6 +307,40 @@ class SiteNamespace:
         return None  # attribute yoksa None dönsün, UndefinedError vermesin
 
 
+@app.before_request
+def _guard():
+    # Statik dosyalar sayılmaz
+    if request.path.startswith("/static/"):
+        return None
+
+    ip = client_ip()
+    if not _is_private(ip):
+        now = time.time()
+        bucket = [t for t in rate_buckets[ip] if now - t < RATE_WINDOW]
+        if len(bucket) >= RATE_LIMIT:
+            rate_buckets[ip] = bucket
+            resp = (
+                "Çok fazla istek. Lütfen bir dakika sonra tekrar deneyin.",
+                429,
+                {"Retry-After": str(RATE_WINDOW), "Content-Type": "text/plain; charset=utf-8"},
+            )
+            return resp
+        bucket.append(now)
+        rate_buckets[ip] = bucket
+        if len(rate_buckets) > 5000:  # bellek şişmesini engelle
+            for k in [k for k, v in rate_buckets.items() if not v or now - v[-1] > RATE_WINDOW]:
+                rate_buckets.pop(k, None)
+
+    # CSRF katmanı: tarayıcıdan gelen POST isteklerinde Origin/Referer aynı host olmalı
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        origin = request.headers.get("Origin") or request.headers.get("Referer")
+        if origin:
+            host = request.host.split(":")[0]
+            if urlparse(origin).hostname not in (host, "www." + host, "onhas.com.tr", "www.onhas.com.tr"):
+                return ("Geçersiz istek kaynağı.", 403)
+    return None
+
+
 @app.context_processor
 def inject_site():
     """Tüm template'lere 'site' değişkenini enjekte et."""
@@ -299,7 +360,7 @@ def inject_site():
         def __getattr__(self, name):
             return attrs.get(name)
     
-    return {"site": DynamicSite(), "now": datetime.now()}
+    return {"site": DynamicSite(), "now": datetime.now(), "url_href": url_href}
 
 
 # ---------------------------------------------------------------------------
@@ -418,6 +479,7 @@ def admin_login():
             password.encode("utf-8"), row["password"].encode("utf-8")
         ):
             user = User(row["id"], row["username"])
+            login_attempts.pop(ip, None)
             login_user(user, remember=request.form.get("remember"))
             flash("Başarıyla giriş yaptınız.", "success")
             
@@ -661,6 +723,54 @@ def uploaded_file(filename):
 
 
 # ---------------------------------------------------------------------------
+# robots.txt & sitemap.xml
+# ---------------------------------------------------------------------------
+AI_BOTS = (
+    "GPTBot", "ChatGPT-User", "OAI-SearchBot", "CCBot", "ClaudeBot", "Claude-Web",
+    "anthropic-ai", "Google-Extended", "PerplexityBot", "Bytespider", "Amazonbot",
+    "Applebot-Extended", "meta-externalagent", "cohere-ai", "Diffbot", "YouBot",
+    "Timpibot", "ImagesiftBot", "Omgilibot", "FacebookBot",
+)
+
+
+@app.route("/robots.txt")
+def robots_txt():
+    lines = ["# Onhas Yapı — yapay zekâ kazıyıcılarına kapalı", ""]
+    for bot in AI_BOTS:
+        lines += [f"User-agent: {bot}", "Disallow: /", ""]
+    lines += [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /yonetim",
+        "Disallow: /static/uploads",
+        "",
+        f"Sitemap: {request.url_root.rstrip('/')}/sitemap.xml",
+        "",
+    ]
+    return app.response_class("\n".join(lines), mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    pages = []
+    for endpoint, priority in (
+        ("index", "1.0"), ("hakkimizda", "0.8"), ("projeler", "0.9"),
+        ("neler_yaptik", "0.8"), ("iletisim", "0.7"),
+    ):
+        pages.append(
+            f"  <url><loc>{request.url_root.rstrip('/')}{url_for(endpoint)}</loc>"
+            f"<changefreq>monthly</changefreq><priority>{priority}</priority></url>"
+        )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(pages)
+        + "\n</urlset>\n"
+    )
+    return app.response_class(xml, mimetype="application/xml")
+
+
+# ---------------------------------------------------------------------------
 # Security Headers
 # ---------------------------------------------------------------------------
 @app.after_request
@@ -670,6 +780,12 @@ def add_security_headers(response):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=()"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    # Yapay zekâ kazıyıcılarına "içeriği eğitim/derleme için kullanma" işareti
+    if not request.path.startswith("/yonetim"):
+        response.headers["X-Robots-Tag"] = "noai, noimageai"
     # Public sayfalar için sıkı CSP
     if request.path.startswith("/yonetim"):
         response.headers["Content-Security-Policy"] = (

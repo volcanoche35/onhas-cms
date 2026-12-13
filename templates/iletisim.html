@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_macros.html" as m %}
 {% block title %}İletişim — Onhas Yapı{% endblock %}
 
 {% block content %}
@@ -21,7 +22,7 @@
                         <i class="bi bi-telephone-fill"></i>
                     </div>
                     <h5>Telefon</h5>
-                    <a href="tel:{{ site.telefon or '+905336400937' }}">{{ site.telefon or '+90 533 640 09 37' }}</a>
+                    <a href="#telefon" class="tel-link" data-tel="{{ url_href(site.telefon or '+90 532 476 10 56') }}">{{ m.telnum(site.telefon or '+90 532 476 10 56') }}</a>
                     <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Hafta içi 09:00 - 18:00</p>
                 </div>
             </div>

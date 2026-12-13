@@ -1,6 +1,6 @@
 # Onhas Yapı — Devir / Handoff (VS Code)
 
-> Canlı: https://www.onhas.com.tr · Kod: bu repo (`volcanoche35/onhas-cms`) · Hazırlayan: Hermes · 2026-12-12
+> Canlı: https://www.onhas.com.tr · Kod: bu repo (`volcanoche35/onhas-cms`) · Hazırlayan: Hermes · Güncelleme: 2026-12-13
 
 ## 1. Site kimliği
 - **Onhas Yapı** — İzmir / Güzelbahçe merkezli inşaat firması.
@@ -39,3 +39,25 @@
 
 ---
 Ek: tam konuşma için `docs/SOHBET-vscode-onhas.md`.
+
+---
+
+## 8. Güvenlik katmanı (2026-12-13 eklendi)
+
+| Katman | Nerede | Ne yapıyor |
+|---|---|---|
+| AI bot engeli (bildirim) | `/robots.txt` | GPTBot, ChatGPT-User, OAI-SearchBot, CCBot, ClaudeBot, anthropic-ai, Google-Extended, PerplexityBot, Bytespider, Amazonbot, Applebot-Extended, meta-externalagent vb. → `Disallow: /` |
+| İçerik kullanım işareti | yanıt başlığı `X-Robots-Tag: noai, noimageai` | Desteğe uyan kazıyıcılara "eğitim/derleme için kullanma" der |
+| Telefon kazıma zorlaştırma | `templates/_macros.html` + `static/js/main.js` | Numara HTML'de bitişik string olarak durmaz (parçalı span), `tel:` bağlantısı JS ile kurulur; JSON-LD'de `telephone` alanı kaldırıldı |
+| Hız sınırı | `app.py` → `_guard()` | IP başına 90 istek/60 sn, aşınca 429 + `Retry-After` (IP `X-Forwarded-For`'dan; özel ağ adresleri muaf) |
+| CSRF katmanı | `app.py` → `_guard()` | POST/PUT/PATCH/DELETE'te `Origin`/`Referer` host kontrolü |
+| Brute-force kilidi | `app.py` → `admin_login()` | 5 hatalı deneme/60 sn; başarılı girişte sayaç sıfırlanır |
+| Güvenlik başlıkları | `after_request` | CSP, HSTS (1 yıl), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP |
+| Yükleme kısıtı | `ALLOWED_EXTENSIONS` | svg kaldırıldı (same-origin serviste stored XSS riski), 16 MB sınır |
+| Oturum çerezi | `app.config` | Secure + HttpOnly + SameSite=Lax; `SECRET_KEY` kalıcı (`.secret_key`, gitignore) |
+
+⚠️ **Yapılmayan / müşteriye kalan:** admin parolası hâlâ koddaki seed değeri → `/yonetim/panel/ayarlar`'dan değiştirilmeli. Görünür telefon numarası herkese açıktır; tam gizlilik isteniyorsa iletişim formu + captcha/honeypot gerekir (form henüz yok).
+
+## 9. Güncel iletişim bilgisi
+- Telefon (ayarlar.telefon): **+90 532 476 10 56**
+- WhatsApp (ayarlar.whatsapp): 905336400937 — **güncellenmedi**, müşteri onayı bekliyor

@@ -44,3 +44,9 @@ window.addEventListener('scroll', function() {
         setTheme(current === 'light' ? 'dark' : 'light');
     };
 })();
+
+// === Telefon bağlantıları (kazıyıcılara karşı JS ile kurulur) ===
+document.querySelectorAll('a.tel-link[data-tel]').forEach(function (a) {
+    var t = a.getAttribute('data-tel');
+    if (t) { a.setAttribute('href', t); }
+});

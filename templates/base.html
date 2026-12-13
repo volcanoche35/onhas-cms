@@ -1,3 +1,4 @@
+{% import "_macros.html" as m %}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -46,7 +47,6 @@
       "name": "Onhas Yapı",
       "description": "Güzelbahçe ve İzmir genelinde konut, ticari yapı ve anahtar teslim inşaat hizmetleri.",
       "url": "{{ request.url_root }}",
-      "telephone": "{{ (site.telefon or '+90 533 640 09 37')|trim }}",
       "email": "{{ site.email or 'info@onhasyapi.com' }}",
       "areaServed": "İzmir",
       "address": {
@@ -132,9 +132,8 @@
                     <ul class="footer-contact">
                         <li>
                             <i class="bi bi-telephone-fill"></i>
-                            {% set tel = (site.telefon or '+90 533 640 09 37')|trim %}
-                            {% set tel_href = tel|replace(' ', '')|replace('(', '')|replace(')', '')|replace('.', '') %}
-                            <a href="tel:{{ tel_href if tel_href.startswith('+') else '+' ~ tel_href }}">{{ tel }}</a>
+                            {% set tel = (site.telefon or '+90 532 476 10 56')|trim %}
+                            <a href="#telefon" class="tel-link" data-tel="{{ url_href(tel) }}">{{ m.telnum(tel) }}</a>
                         </li>
                         <li>
                             <i class="bi bi-geo-alt-fill"></i>

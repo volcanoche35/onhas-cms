@@ -1,0 +1,5 @@
+{# Ortak şablon makroları #}
+{% macro telnum(tel) -%}
+{%- set clean = ((tel or '')|trim)|replace('(', ' ')|replace(')', ' ') -%}
+<span class="telnum">{% for part in clean.split() %}<span>{{ part }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>
+{%- endmacro %}

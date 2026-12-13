@@ -1416,3 +1416,13 @@ body[data-theme="light"] #mainNav .navbar-toggler-icon {
 .ph-ink-dark  { display: none; }
 body[data-theme="light"] .ph-ink-light { display: none; }
 body[data-theme="light"] .ph-ink-dark  { display: block; }
+
+/* === Telefon gösterimi (parçalı metin, görsel olarak bitişik) === */
+.telnum span { display: inline; }
+.telnum { white-space: nowrap; }
+
+/* === Küçük ekranlarda geniş gutter taşmasını engelle === */
+@media (max-width: 767.98px) {
+    .row.g-5 { --bs-gutter-x: 1.75rem; }
+    .row.g-4 { --bs-gutter-x: 1.25rem; }
+}
