@@ -2,12 +2,15 @@
 """
 Onhas Yapı CMS — Flask + SQLite + Admin Panel
 """
+import json
 import os
 import re
 import secrets
+import smtplib
 import sqlite3
 import time
 import uuid
+from email.message import EmailMessage
 from collections import defaultdict
 from datetime import datetime, timedelta
 from functools import wraps
@@ -214,18 +217,46 @@ def init_db():
             (key, value),
         )
 
-    # --- seed sample projects ---
-    cur.execute("SELECT COUNT(*) as cnt FROM projects")
-    if cur.fetchone()["cnt"] == 0:
-        sample_projects = [
-            ("Villa Projesi", "Güzelbahçe'de modern villa inşaatı", "", "devam", 1),
-            ("Toplu Konut", "İzmir'de 50 daireli konut projesi", "", "gelecek", 2),
-            ("Ofis Binası", "Güzelbahçe merkezde A sınıfı ofis", "", "bitti", 3),
-        ]
-        cur.executemany(
-            "INSERT INTO projects (title, description, image, status, order_num) VALUES (?,?,?,?,?)",
-            sample_projects,
+    # --- projects: yeni kolonlar (idempotent göç) ---
+    mevcut = {row[1] for row in cur.execute("PRAGMA table_info(projects)")}
+    yeni_kolonlar = (
+        ("slug", "TEXT"),
+        ("long_description", "TEXT"),
+        ("gallery", "TEXT"),
+        ("category", "TEXT DEFAULT 'kat_karsiligi'"),
+        ("location", "TEXT"),
+        ("year", "TEXT"),
+        ("details", "TEXT"),
+        ("featured", "INTEGER DEFAULT 0"),
+    )
+    for ad, ddl in yeni_kolonlar:
+        if ad not in mevcut:
+            cur.execute(f"ALTER TABLE projects ADD COLUMN {ad} {ddl}")
+
+    # --- iletişim formu mesajları ---
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS messages (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            name        TEXT,
+            phone       TEXT,
+            email       TEXT,
+            message     TEXT,
+            ip          TEXT,
+            user_agent  TEXT,
+            is_read     INTEGER DEFAULT 0,
+            sent_mail   INTEGER DEFAULT 0,
+            created_at  TEXT DEFAULT (datetime('now','localtime'))
         )
+    """)
+
+    # --- demo projeleri temizle (gerçek müşteri verisi gelecek) ---
+    cur.execute("""
+        DELETE FROM projects
+         WHERE title IN ('Villa Projesi', 'Toplu Konut', 'Ofis Binası')
+           AND (image IS NULL OR TRIM(image) = '')
+    """)
+
+    # Gerçek müşteri sitesi: demo proje eklenmez, projeler admin panelinden girilir.
 
     db.commit()
     db.close()
@@ -259,6 +290,50 @@ def load_user(user_id):
 # ---------------------------------------------------------------------------
 # Utility
 # ---------------------------------------------------------------------------
+def slugify(text):
+    """Türkçe karakterleri sadeleştirip URL dostu slug üretir."""
+    tablo = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
+    s = (text or "").translate(tablo).lower()
+    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return s[:80] or "proje"
+
+
+def benzersiz_slug(db, temel, proje_id=None):
+    slug, i = temel, 2
+    while True:
+        row = db.execute("SELECT id FROM projects WHERE slug = ?", (slug,)).fetchone()
+        if not row or (proje_id and row["id"] == proje_id):
+            return slug
+        slug = f"{temel}-{i}"
+        i += 1
+
+
+def mail_gonder(konu, govde, yanit_adresi=None):
+    """SMTP ayarlıysa e-posta gönderir. Ayarsızsa sessizce False döner."""
+    host = os.environ.get("SMTP_HOST")
+    user = os.environ.get("SMTP_USER")
+    if not host or not user:
+        return False
+    port = int(os.environ.get("SMTP_PORT", "587"))
+    alici = os.environ.get("CONTACT_TO") or get_setting("email", "info@onhas.com.tr")
+    msg = EmailMessage()
+    msg["Subject"] = konu
+    msg["From"] = os.environ.get("SMTP_FROM", user)
+    msg["To"] = alici
+    if yanit_adresi:
+        msg["Reply-To"] = yanit_adresi
+    msg.set_content(govde)
+    try:
+        with smtplib.SMTP(host, port, timeout=15) as sunucu:
+            sunucu.starttls()
+            sunucu.login(user, os.environ.get("SMTP_PASS", ""))
+            sunucu.send_message(msg)
+        return True
+    except Exception as exc:  # ağ/kimlik hatası forma yansımasın, mesaj DB'de duruyor
+        app.logger.warning("E-posta gönderilemedi: %s", exc)
+        return False
+
+
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
@@ -371,8 +446,9 @@ def index():
     contents = get_contents_dict()
     db = get_db()
     projects = db.execute(
-        "SELECT * FROM projects ORDER BY order_num ASC"
+        "SELECT * FROM projects ORDER BY order_num ASC, id DESC"
     ).fetchall()
+    one_cikan = [p for p in projects if p["featured"]] or projects[:6]
     return render_template(
         "index.html",
         contents=contents,
@@ -380,14 +456,20 @@ def index():
         get_content=get_content,
         get_setting=get_setting,
         istatistikler=_istatistikler(),
-        one_cikan_projeler=projects,
+        one_cikan_projeler=one_cikan,
         hizmetler=[
-            {"icon": "building", "title": "Konut İnşaatı", "description": "Modern yaşam alanları, villa ve apartman projeleri."},
-            {"icon": "geo-alt", "title": "Zemin Etüdü", "description": "Profesyonel zemin etüdü ve danışmanlık hizmetleri."},
-            {"icon": "hammer", "title": "Tadilat & Yenileme", "description": "Eski yapıların modernizasyonu ve güçlendirme çalışmaları."},
-            {"icon": "clipboard-check", "title": "Proje Yönetimi", "description": "Baştan sona profesyonel proje planlama ve yürütme."},
-            {"icon": "house-door", "title": "Anahtar Teslim", "description": "Hayalinizdeki eve anahtar teslim çözümlerle kavuşun."},
-            {"icon": "rulers", "title": "Mimari Tasarım", "description": "Estetik ve fonksiyonelliği birleştiren özgün tasarımlar."},
+            {"icon": "buildings", "title": "Kat Karşılığı İnşaat",
+             "description": "Arsanızı birlikte değerlendiriyor, sözleşmeyle belirlenen daire payı üzerinden anahtar teslim inşa ediyoruz."},
+            {"icon": "house-check", "title": "Anahtar Teslim Konut",
+             "description": "Ruhsattan iskâna kadar tüm süreci yönetiyor, daireleri kullanıma hazır teslim ediyoruz."},
+            {"icon": "rulers", "title": "Projelendirme",
+             "description": "Arsanın imar durumuna uygun mimari ve statik projeleri çözüm ortaklarımızla hazırlıyoruz."},
+            {"icon": "clipboard-check", "title": "Ruhsat ve Resmi Süreçler",
+             "description": "Belediye, tapu ve yapı denetim süreçlerini takip ediyor, evrak yükünü üzerimizden alıyoruz."},
+            {"icon": "geo-alt", "title": "Zemin Etüdü",
+             "description": "Yapı güvenliği için zemin etüdü ve statik değerlendirme yaptırıyoruz."},
+            {"icon": "cash-coin", "title": "Arsa Değerlendirme",
+             "description": "Arsanızın konumuna göre kat karşılığı oranını ve yapılabilecek projeyi önceden hesaplıyoruz."},
         ],
     )
 
@@ -436,14 +518,94 @@ def neler_yaptik():
     )
 
 
-@app.route("/iletisim")
+@app.route("/iletisim", methods=["GET", "POST"])
 def iletisim():
     contents = get_contents_dict()
+    if request.method == "POST":
+        # 1) bal küpü (honeypot): botlar bu gizli alanı doldurur
+        if (request.form.get("website") or "").strip():
+            return redirect(url_for("iletisim"))
+        # 2) form çok hızlı gönderildiyse bot
+        try:
+            gecen = time.time() - float(request.form.get("ts") or 0)
+        except ValueError:
+            gecen = 0
+        if gecen < 3:
+            flash("Formu gönderirken bir sorun oluştu, lütfen tekrar deneyin.", "warning")
+            return redirect(url_for("iletisim"))
+
+        ad = (request.form.get("ad") or "").strip()[:120]
+        telefon = (request.form.get("telefon") or "").strip()[:40]
+        eposta = (request.form.get("eposta") or "").strip()[:120]
+        mesaj = (request.form.get("mesaj") or "").strip()[:4000]
+
+        hatalar = []
+        if len(ad) < 2:
+            hatalar.append("Adınızı yazın.")
+        if not re.fullmatch(r"[0-9+()\s.-]{10,25}", telefon or ""):
+            hatalar.append("Geçerli bir telefon numarası girin.")
+        if eposta and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", eposta):
+            hatalar.append("Geçerli bir e-posta adresi girin.")
+        if len(mesaj) < 10:
+            hatalar.append("Mesajınızı biraz daha açın (en az 10 karakter).")
+
+        if hatalar:
+            for h in hatalar:
+                flash(h, "danger")
+            return render_template("iletisim.html", contents=contents, get_content=get_content,
+                                   get_setting=get_setting, form=request.form)
+
+        db = get_db()
+        db.execute(
+            """INSERT INTO messages (name, phone, email, message, ip, user_agent)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (ad, telefon, eposta, mesaj, client_ip(), (request.user_agent.string or "")[:250]),
+        )
+        db.commit()
+        mesaj_id = db.execute("SELECT last_insert_rowid() AS i").fetchone()["i"]
+
+        govde = (
+            f"Onhas Yapı — web sitesi iletişim formu\n\n"
+            f"Ad Soyad : {ad}\nTelefon  : {telefon}\nE-posta  : {eposta or '-'}\n"
+            f"IP       : {client_ip()}\nTarih    : {datetime.now():%d.%m.%Y %H:%M}\n\n"
+            f"Mesaj:\n{mesaj}\n"
+        )
+        gitti = mail_gonder("[Onhas] Yeni iletişim mesajı", govde, eposta or None)
+        if gitti:
+            db.execute("UPDATE messages SET sent_mail = 1 WHERE id = ?", (mesaj_id,))
+            db.commit()
+
+        flash("Mesajınız bize ulaştı. En kısa sürede dönüş yapacağız.", "success")
+        return redirect(url_for("iletisim"))
+
     return render_template(
         "iletisim.html",
         contents=contents,
         get_content=get_content,
         get_setting=get_setting,
+        form={},
+    )
+
+
+@app.route("/projeler/<slug>")
+def proje_detay(slug):
+    db = get_db()
+    proje = db.execute("SELECT * FROM projects WHERE slug = ?", (slug,)).fetchone()
+    if not proje:
+        abort(404)
+    digerleri = db.execute(
+        "SELECT * FROM projects WHERE id <> ? ORDER BY order_num ASC, id DESC LIMIT 3",
+        (proje["id"],),
+    ).fetchall()
+    galeri = []
+    if proje["gallery"]:
+        try:
+            galeri = json.loads(proje["gallery"]) or []
+        except (TypeError, ValueError):
+            galeri = []
+    return render_template(
+        "proje_detay.html", proje=proje, galeri=galeri, digerleri=digerleri,
+        get_setting=get_setting, get_content=get_content,
     )
 
 
@@ -529,6 +691,7 @@ def admin_panel():
         project_count=project_count,
         setting_count=setting_count,
         get_setting=get_setting,
+        okunmamis=int(db.execute("SELECT COUNT(*) AS c FROM messages WHERE is_read = 0").fetchone()["c"] or 0),
         istatistikler={
             "toplam_proje": project_count,
             "devam_eden": devam_eden,
@@ -589,60 +752,129 @@ def admin_projeler():
     db = get_db()
 
     if request.method == "POST":
-        action = request.form.get("action", "")
+        proje_id = (request.form.get("proje_id") or "").strip()
+        baslik = (request.form.get("baslik") or "").strip()
+        if not baslik:
+            flash("Proje başlığı zorunlu.", "danger")
+            return redirect(url_for("admin_projeler"))
 
-        if action == "add":
-            title = request.form.get("title", "").strip()
-            description = request.form.get("description", "").strip()
-            image = request.form.get("image", "").strip()
-            status = request.form.get("status", "devam")
-            order_num = request.form.get("order_num", "0")
+        durum = request.form.get("durum", "bitti")
+        kategori = request.form.get("kategori", "kat_karsiligi")
+        konum = (request.form.get("konum") or "").strip()
+        yil = (request.form.get("yil") or "").strip()
+        aciklama = (request.form.get("aciklama") or "").strip()
+        detay = (request.form.get("detay") or "").strip()
+        ozellikler = (request.form.get("ozellikler") or "").strip()
+        onecikar = 1 if request.form.get("onecikar") else 0
+        sira = request.form.get("sira") or "0"
+        try:
+            sira = int(sira)
+        except ValueError:
+            sira = 0
 
-            if title:
-                db.execute(
-                    """INSERT INTO projects (title, description, image, status, order_num)
-                       VALUES (?, ?, ?, ?, ?)""",
-                    (title, description, image, status, int(order_num)),
-                )
-                db.commit()
-                flash("Proje eklendi.", "success")
+        mevcut = None
+        if proje_id:
+            mevcut = db.execute("SELECT * FROM projects WHERE id = ?", (int(proje_id),)).fetchone()
 
-        elif action == "edit":
-            project_id = request.form.get("id", "")
-            title = request.form.get("title", "").strip()
-            description = request.form.get("description", "").strip()
-            image = request.form.get("image", "").strip()
-            status = request.form.get("status", "devam")
-            order_num = request.form.get("order_num", "0")
+        # --- kapak görseli ---
+        kapak = mevcut["image"] if mevcut else ""
+        foto = request.files.get("foto")
+        if foto and foto.filename:
+            if allowed_file(foto.filename):
+                ext = foto.filename.rsplit(".", 1)[1].lower()
+                ad = f"{uuid.uuid4().hex}.{ext}"
+                foto.save(os.path.join(app.config["UPLOAD_FOLDER"], ad))
+                kapak = url_for("static", filename=f"uploads/{ad}")
+            else:
+                flash("Kapak görseli için geçersiz dosya türü.", "warning")
 
-            if title and project_id:
-                db.execute(
-                    """UPDATE projects
-                       SET title=?, description=?, image=?, status=?, order_num=?
-                       WHERE id=?""",
-                    (title, description, image, status, int(order_num), int(project_id)),
-                )
-                db.commit()
-                flash("Proje güncellendi.", "success")
+        # --- galeri ---
+        galeri = []
+        if mevcut and mevcut["gallery"]:
+            try:
+                galeri = json.loads(mevcut["gallery"]) or []
+            except (TypeError, ValueError):
+                galeri = []
+        for dosya in request.files.getlist("galeri"):
+            if dosya and dosya.filename and allowed_file(dosya.filename):
+                ext = dosya.filename.rsplit(".", 1)[1].lower()
+                ad = f"{uuid.uuid4().hex}.{ext}"
+                dosya.save(os.path.join(app.config["UPLOAD_FOLDER"], ad))
+                galeri.append(url_for("static", filename=f"uploads/{ad}"))
 
-        elif action == "delete":
-            project_id = request.form.get("id", "")
-            if project_id:
-                db.execute("DELETE FROM projects WHERE id = ?", (int(project_id),))
-                db.commit()
-                flash("Proje silindi.", "info")
+        slug_temel = slugify(baslik)
+        slug = benzersiz_slug(db, slug_temel, int(proje_id) if proje_id else None)
 
+        if mevcut:
+            db.execute(
+                """UPDATE projects SET title=?, slug=?, description=?, long_description=?, image=?,
+                          gallery=?, status=?, category=?, location=?, year=?, details=?,
+                          featured=?, order_num=? WHERE id=?""",
+                (baslik, slug, aciklama, detay, kapak, json.dumps(galeri, ensure_ascii=False),
+                 durum, kategori, konum, yil, ozellikler, onecikar, sira, int(proje_id)),
+            )
+            flash("Proje güncellendi.", "success")
+        else:
+            db.execute(
+                """INSERT INTO projects (title, slug, description, long_description, image, gallery,
+                          status, category, location, year, details, featured, order_num)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (baslik, slug, aciklama, detay, kapak, json.dumps(galeri, ensure_ascii=False),
+                 durum, kategori, konum, yil, ozellikler, onecikar, sira),
+            )
+            flash("Proje eklendi.", "success")
+        db.commit()
         return redirect(url_for("admin_projeler"))
 
-    projects = db.execute(
-        "SELECT * FROM projects ORDER BY order_num ASC"
-    ).fetchall()
+    projects = db.execute("SELECT * FROM projects ORDER BY order_num ASC, id DESC").fetchall()
+    return render_template("admin/projeler.html", projeler=projects, get_setting=get_setting)
 
-    return render_template(
-        "admin/projeler.html",
-        projects=projects,
-        get_setting=get_setting,
-    )
+
+@app.route("/yonetim/panel/projeler/<int:proje_id>/json")
+@login_required
+def admin_proje_json(proje_id):
+    db = get_db()
+    row = db.execute("SELECT * FROM projects WHERE id = ?", (proje_id,)).fetchone()
+    if not row:
+        abort(404)
+    return jsonify({
+        "id": row["id"], "baslik": row["title"], "durum": row["status"],
+        "kategori": row["category"] or "kat_karsiligi", "konum": row["location"] or "",
+        "yil": row["year"] or "", "aciklama": row["description"] or "",
+        "detay": row["long_description"] or "", "ozellikler": row["details"] or "",
+        "onecikar": bool(row["featured"]), "sira": row["order_num"],
+        "foto": row["image"] or "",
+        "galeri": json.loads(row["gallery"]) if row["gallery"] else [],
+    })
+
+
+@app.route("/yonetim/panel/projeler/<int:proje_id>/sil", methods=["POST"])
+@login_required
+def admin_proje_sil(proje_id):
+    db = get_db()
+    db.execute("DELETE FROM projects WHERE id = ?", (proje_id,))
+    db.commit()
+    flash("Proje silindi.", "info")
+    return redirect(url_for("admin_projeler"))
+
+
+@app.route("/yonetim/panel/mesajlar", methods=["GET", "POST"])
+@login_required
+def admin_mesajlar():
+    db = get_db()
+    if request.method == "POST":
+        islem = request.form.get("islem")
+        mid = request.form.get("id")
+        if islem == "okundu" and mid:
+            db.execute("UPDATE messages SET is_read = 1 WHERE id = ?", (int(mid),))
+        elif islem == "sil" and mid:
+            db.execute("DELETE FROM messages WHERE id = ?", (int(mid),))
+        db.commit()
+        return redirect(url_for("admin_mesajlar"))
+    mesajlar = db.execute("SELECT * FROM messages ORDER BY id DESC").fetchall()
+    okunmamis = db.execute("SELECT COUNT(*) AS c FROM messages WHERE is_read = 0").fetchone()["c"]
+    return render_template("admin/mesajlar.html", mesajlar=mesajlar, okunmamis=okunmamis,
+                           get_setting=get_setting)
 
 
 @app.route("/yonetim/panel/ayarlar", methods=["GET", "POST"])

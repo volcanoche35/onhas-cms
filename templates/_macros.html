@@ -3,3 +3,52 @@
 {%- set clean = ((tel or '')|trim)|replace('(', ' ')|replace(')', ' ') -%}
 <span class="telnum">{% for part in clean.split() %}<span>{{ part }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>
 {%- endmacro %}
+
+{% macro kategori_adi(k) -%}
+{%- if k == 'kendi_arsa' %}Kendi Arsamız{% elif k == 'anahtar_teslim' %}Anahtar Teslim{% else %}Kat Karşılığı{% endif -%}
+{% endmacro %}
+
+{% macro proje_kart(proje) -%}
+<a class="proj-card" href="{% if proje.slug %}{{ url_for('proje_detay', slug=proje.slug) }}{% else %}#{% endif %}">
+    <div class="proj-card__media">
+        {% if proje.status == 'bitti' %}
+        <span class="proj-card__status is-done">Tamamlandı</span>
+        {% elif proje.status == 'devam' %}
+        <span class="proj-card__status">Devam Ediyor</span>
+        {% else %}
+        <span class="proj-card__status">Yakında</span>
+        {% endif %}
+        {% if proje.image %}
+        <img src="{{ proje.image }}" alt="{{ proje.title }}" loading="lazy">
+        {% else %}
+        <div class="ph-panel">
+            <img src="{{ url_for('static', filename='img/onhas-mark-light.svg') }}" class="ph-ink-light" alt="">
+            <img src="{{ url_for('static', filename='img/onhas-mark.svg') }}" class="ph-ink-dark" alt="">
+        </div>
+        {% endif %}
+    </div>
+    <div class="proj-card__body">
+        <span class="proj-card__kicker">{{ kategori_adi(proje.category) }}</span>
+        <h3 class="proj-card__title">{{ proje.title }}</h3>
+        <p class="proj-card__text">{{ (proje.description or '')[:110] }}{% if proje.description and proje.description|length > 110 %}…{% endif %}</p>
+        <div class="proj-card__meta">
+            {% if proje.location %}<span><i class="bi bi-geo-alt"></i>{{ proje.location }}</span>{% endif %}
+            {% if proje.year %}<span><i class="bi bi-calendar3"></i>{{ proje.year }}</span>{% endif %}
+        </div>
+    </div>
+</a>
+{%- endmacro %}
+
+{% macro proje_slider(projeler, sid='projSlider') -%}
+<div class="proj-slider-wrap">
+    <div class="proj-nav">
+        <button type="button" data-slider-prev="{{ sid }}" aria-label="Önceki proje"><i class="bi bi-arrow-left"></i></button>
+        <button type="button" data-slider-next="{{ sid }}" aria-label="Sonraki proje"><i class="bi bi-arrow-right"></i></button>
+    </div>
+    <div class="proj-slider" id="{{ sid }}">
+        {% for proje in projeler %}
+        <div class="proj-slide">{{ proje_kart(proje) }}</div>
+        {% endfor %}
+    </div>
+</div>
+{%- endmacro %}

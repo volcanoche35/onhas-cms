@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Mesajlar — Onhas Yapı CMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <style>
+        body.admin-body { background: #f0f2f5; color: #333; padding-top: 0; }
+        .admin-wrapper { display: flex; min-height: 100vh; }
+        .admin-sidebar { background: var(--bg); width: 260px; min-height: 100vh; position: fixed;
+            top: 0; left: 0; bottom: 0; z-index: 1040; overflow-y: auto; display: flex; flex-direction: column; }
+        .sidebar-brand { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.06);
+            display: flex; align-items: center; gap: 10px; color: #fff; font-size: 1rem; font-weight: 700; text-decoration: none; }
+        .sidebar-brand .sb-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; color: var(--bg); font-weight: 900; }
+        .sidebar-nav { flex: 1; padding: 16px 12px; }
+        .sidebar-nav .nav-link { color: var(--text-secondary); padding: 11px 16px; border-radius: 8px; margin-bottom: 3px;
+            font-weight: 500; font-size: .9rem; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .sidebar-nav .nav-link:hover, .sidebar-nav .nav-link.active { background: rgba(var(--soft-rgb),.15); color: var(--accent); }
+        .sidebar-nav .nav-link i { width: 22px; text-align: center; }
+        .sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,.06); }
+        .sidebar-footer a { color: #dc3545; text-decoration: none; font-size: .85rem; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; }
+        .admin-main { margin-left: 260px; flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
+        .admin-topbar { background: #fff; border-bottom: 1px solid #e9ecef; padding: 14px 28px;
+            display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1020; }
+        .admin-topbar h5 { margin: 0; font-weight: 600; font-size: 1rem; }
+        .admin-content { padding: 28px; flex: 1; }
+        .msg-card { background: #fff; border: 1px solid #e9ecef; border-radius: 12px; padding: 20px 22px; margin-bottom: 14px; }
+        .msg-card.unread { border-left: 3px solid var(--accent); }
+        .msg-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: baseline; }
+        .msg-name { font-weight: 700; }
+        .msg-meta { font-size: .8rem; color: #6c757d; }
+        .msg-body { margin-top: 12px; color: #333; white-space: pre-line; line-height: 1.65; }
+        .msg-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+        @media (max-width: 991px) { .admin-sidebar { display: none; } .admin-main { margin-left: 0; } }
+    </style>
+</head>
+<body class="admin-body">
+<div class="admin-wrapper">
+    <aside class="admin-sidebar">
+        <a href="{{ url_for('admin_panel') }}" class="sidebar-brand"><span class="sb-icon">&#9678;</span> ONHAS CMS</a>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_panel') }}" class="nav-link"><i class="bi bi-speedometer2"></i> Dashboard</a>
+            <a href="{{ url_for('admin_icerik') }}" class="nav-link"><i class="bi bi-file-text"></i> İçerik Yönetimi</a>
+            <a href="{{ url_for('admin_projeler') }}" class="nav-link"><i class="bi bi-building"></i> Proje Yönetimi</a>
+            <a href="{{ url_for('admin_mesajlar') }}" class="nav-link active"><i class="bi bi-envelope"></i> Mesajlar</a>
+            <a href="{{ url_for('admin_ayarlar') }}" class="nav-link"><i class="bi bi-gear"></i> Site Ayarları</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="{{ url_for('index') }}" target="_blank" style="color: var(--accent-soft);"><i class="bi bi-box-arrow-up-right"></i> Siteyi Gör</a>
+            <a href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</a>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        <div class="admin-topbar">
+            <h5><i class="bi bi-envelope me-2" style="color: var(--accent);"></i>Mesajlar
+                {% if okunmamis %}<span class="badge bg-danger ms-2">{{ okunmamis }} yeni</span>{% endif %}
+            </h5>
+            <span style="font-size: .85rem; color: #6c757d;"><i class="bi bi-person-circle me-1"></i>{{ current_user.username if current_user else 'Admin' }}</span>
+        </div>
+        <div class="admin-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show">{{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+            {% endwith %}
+
+            {% if mesajlar %}
+            <p style="font-size: .85rem; color: #6c757d;">Toplam {{ mesajlar|length }} mesaj · okunmamış {{ okunmamis }}</p>
+            {% for m in mesajlar %}
+            <div class="msg-card {% if not m.is_read %}unread{% endif %}">
+                <div class="msg-head">
+                    <div>
+                        <span class="msg-name">{{ m.name }}</span>
+                        {% if not m.is_read %}<span class="badge bg-danger ms-2" style="font-size:.68rem;">YENİ</span>{% endif %}
+                        <div class="msg-meta">
+                            <i class="bi bi-telephone me-1"></i>{{ m.phone }}
+                            {% if m.email %} · <i class="bi bi-envelope me-1"></i><a href="mailto:{{ m.email }}">{{ m.email }}</a>{% endif %}
+                        </div>
+                    </div>
+                    <div class="msg-meta">
+                        <i class="bi bi-clock me-1"></i>{{ m.created_at }}
+                        {% if m.sent_mail %}<span class="ms-2 text-success"><i class="bi bi-check2-all"></i> e-posta gitti</span>{% endif %}
+                    </div>
+                </div>
+                <div class="msg-body">{{ m.message }}</div>
+                <div class="msg-actions">
+                    <a class="btn btn-sm btn-outline-secondary" href="tel:{{ m.phone|replace(' ', '')|replace('(', '')|replace(')', '') }}">
+                        <i class="bi bi-telephone"></i> Ara
+                    </a>
+                    <a class="btn btn-sm btn-outline-success" target="_blank" rel="noopener"
+                       href="https://wa.me/{{ m.phone|replace('+','')|replace(' ','')|replace('(','')|replace(')','')|replace('-','') }}">
+                        <i class="bi bi-whatsapp"></i> WhatsApp
+                    </a>
+                    {% if not m.is_read %}
+                    <form method="POST" style="display:inline">
+                        <input type="hidden" name="islem" value="okundu"><input type="hidden" name="id" value="{{ m.id }}">
+                        <button class="btn btn-sm btn-outline-primary"><i class="bi bi-check2"></i> Okundu</button>
+                    </form>
+                    {% endif %}
+                    <form method="POST" style="display:inline" onsubmit="return confirm('Mesaj silinsin mi?')">
+                        <input type="hidden" name="islem" value="sil"><input type="hidden" name="id" value="{{ m.id }}">
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Sil</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="msg-card" style="text-align:center; padding: 56px 20px; color:#adb5bd;">
+                <i class="bi bi-inbox" style="font-size:2.6rem; display:block; margin-bottom:12px;"></i>
+                <p style="margin:0;">Henüz mesaj yok. İletişim formundan gelen talepler burada listelenir.</p>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

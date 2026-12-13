@@ -1426,3 +1426,110 @@ body[data-theme="light"] .ph-ink-dark  { display: block; }
     .row.g-5 { --bs-gutter-x: 1.75rem; }
     .row.g-4 { --bs-gutter-x: 1.25rem; }
 }
+
+/* ============================================================
+   PROJELER — slider, kart, detay
+   ============================================================ */
+.proj-slider-wrap { position: relative; }
+.proj-slider {
+    display: flex;
+    gap: 22px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding: 6px 2px 26px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--soft-rgb), .45) transparent;
+}
+.proj-slider::-webkit-scrollbar { height: 6px; }
+.proj-slider::-webkit-scrollbar-thumb { background: rgba(var(--soft-rgb), .35); border-radius: 3px; }
+.proj-slide { flex: 0 0 clamp(255px, 30%, 372px); scroll-snap-align: start; }
+
+.proj-card {
+    display: block;
+    height: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+    transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease;
+}
+.proj-card:hover, .proj-card:focus-visible {
+    transform: translateY(-4px);
+    border-color: rgba(var(--soft-rgb), .45);
+    box-shadow: var(--shadow-md);
+    color: inherit;
+}
+.proj-card__media { position: relative; }
+.proj-card__media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.proj-card__media .ph-panel { aspect-ratio: 4 / 3; border: none; border-radius: 0; }
+.proj-card__body { padding: 18px 20px 22px; }
+.proj-card__kicker {
+    font-size: .72rem; font-weight: 700; letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--accent-soft); display: block; margin-bottom: 8px;
+}
+.proj-card__title { font-size: 1.18rem; font-weight: 800; margin-bottom: 6px; letter-spacing: -.2px; }
+.proj-card__text { color: var(--text-secondary); font-size: .9rem; line-height: 1.6; margin-bottom: 12px; }
+.proj-card__meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: .78rem; color: var(--text-muted); }
+.proj-card__meta i { color: var(--accent-soft); margin-right: 4px; }
+.proj-card__status {
+    position: absolute; top: 12px; left: 12px; z-index: 2;
+    font-size: .7rem; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+    padding: 5px 10px; border-radius: 30px; backdrop-filter: blur(6px);
+    background: rgba(5, 18, 48, .62); color: var(--accent-soft);
+    border: 1px solid rgba(var(--soft-rgb), .3);
+}
+.proj-card__status.is-done { color: #cfe3d5; border-color: rgba(207,227,213,.35); }
+
+.proj-nav { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 6px; }
+.proj-nav button {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: var(--transition); cursor: pointer;
+}
+.proj-nav button:hover { border-color: var(--accent-soft); color: var(--accent-soft); }
+
+/* --- Proje detay --- */
+.proj-hero { position: relative; border-radius: var(--radius-lg); overflow: hidden; }
+.proj-hero img { width: 100%; aspect-ratio: 21 / 9; object-fit: cover; display: block; }
+.proj-detail-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr); gap: 40px; align-items: start; }
+.proj-side { position: sticky; top: 100px; background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg); padding: 26px 24px; }
+.proj-side h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: 1.8px; color: var(--accent-soft); margin-bottom: 16px; font-weight: 700; }
+.spec-list { list-style: none; margin: 0; padding: 0; }
+.spec-list li { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0;
+    border-bottom: 1px dashed var(--border-color); font-size: .92rem; }
+.spec-list li:last-child { border-bottom: 0; }
+.spec-list .k { color: var(--text-muted); }
+.spec-list .v { color: var(--text-primary); font-weight: 600; text-align: right; }
+.proj-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.proj-gallery a { display: block; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-color); }
+.proj-gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; transition: transform .3s ease; }
+.proj-gallery a:hover img { transform: scale(1.06); }
+
+/* --- İletişim formu --- */
+.contact-form { background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg); padding: 30px 28px; }
+.contact-form .form-label { font-size: .82rem; font-weight: 600; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+.contact-form .form-control {
+    background: rgba(var(--line-rgb), .04); border: 1px solid var(--border-color);
+    color: var(--text-primary); border-radius: var(--radius-sm); padding: 12px 14px;
+}
+.contact-form .form-control:focus {
+    background: rgba(var(--line-rgb), .07); color: var(--text-primary);
+    border-color: var(--accent-soft); box-shadow: 0 0 0 3px rgba(var(--soft-rgb), .16);
+}
+.contact-form .form-control::placeholder { color: var(--text-muted); }
+
+@media (max-width: 991.98px) {
+    .proj-detail-grid { grid-template-columns: 1fr; gap: 28px; }
+    .proj-side { position: static; }
+    .proj-slide { flex: 0 0 78%; }
+}
+
+/* === Form bal küpü (bot tuzağı) === */
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

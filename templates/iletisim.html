@@ -98,6 +98,80 @@
     </div>
 </section>
 
+<!-- İLETİŞİM FORMU -->
+<section class="py-5" id="mesaj">
+    <div class="container py-4">
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-5">
+                <span class="section-badge">Mesaj Gönderin</span>
+                <h2 class="section-title text-start">Projenizi <span class="gold">Konuşalım</span></h2>
+                <p style="color: var(--text-secondary); line-height: 1.75; margin-bottom: 26px;">
+                    Formu doldurun; arsanız, projeniz veya talebinizle ilgili size en kısa sürede dönüş yapalım.
+                    Mesajınız doğrudan <strong>{{ site.email or 'info@onhas.com.tr' }}</strong> adresine düşer.
+                </p>
+                <ul class="spec-list">
+                    <li><span class="k">Telefon</span><span class="v"><a href="#telefon" class="tel-link" data-tel="{{ url_href(site.telefon or '+90 532 476 10 56') }}" style="color: inherit;">{{ m.telnum(site.telefon or '+90 532 476 10 56') }}</a></span></li>
+                    <li><span class="k">E-posta</span><span class="v">{{ site.email or 'info@onhas.com.tr' }}</span></li>
+                    <li><span class="k">Konum</span><span class="v">{{ site.adres or 'Güzelbahçe / İzmir' }}</span></li>
+                </ul>
+            </div>
+            <div class="col-lg-7">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }}" role="alert" style="border-radius: var(--radius-sm);">{{ message }}</div>
+                {% endfor %}
+                {% endwith %}
+
+                <form class="contact-form" method="POST" action="{{ url_for('iletisim') }}#mesaj">
+                    <input type="hidden" name="ts" value="{{ now.timestamp()|int }}">
+                    <div class="hp-field" aria-hidden="true">
+                        <label for="website">Web</label>
+                        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="ad">Ad Soyad *</label>
+                            <input type="text" class="form-control" id="ad" name="ad" required maxlength="120"
+                                   value="{{ (form.ad if form else '') or '' }}" placeholder="Adınız Soyadınız">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="telefon">Telefon *</label>
+                            <input type="tel" class="form-control" id="telefon" name="telefon" required maxlength="25"
+                                   value="{{ (form.telefon if form else '') or '' }}" placeholder="05xx xxx xx xx">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="eposta">E-posta (isteğe bağlı)</label>
+                            <input type="email" class="form-control" id="eposta" name="eposta" maxlength="120"
+                                   value="{{ (form.eposta if form else '') or '' }}" placeholder="ornek@eposta.com">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="mesaj">Mesajınız *</label>
+                            <textarea class="form-control" id="mesaj" name="mesaj" rows="5" required maxlength="4000"
+                                      placeholder="Arsanızın konumu, büyüklüğü ve talebiniz hakkında kısa bilgi verin.">{{ (form.mesaj if form else '') or '' }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="kvkk" name="kvkk" required>
+                                <label class="form-check-label" for="kvkk" style="font-size: .85rem; color: var(--text-secondary);">
+                                    İletişim bilgilerimin yalnızca bu talebe dönüş amacıyla kullanılmasını onaylıyorum.
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-12 d-flex flex-wrap gap-3 align-items-center">
+                            <button type="submit" class="btn btn-gold">
+                                <i class="bi bi-send me-2"></i>Mesajı Gönder
+                            </button>
+                            <span style="font-size: .8rem; color: var(--text-muted);">
+                                <i class="bi bi-shield-check me-1"></i>Bilgileriniz üçüncü taraflarla paylaşılmaz.
+                            </span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
 <!-- HARİTA (Opsiyonel) -->
 <section class="py-5">
     <div class="container py-4">

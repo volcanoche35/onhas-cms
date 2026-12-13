@@ -1,158 +1,49 @@
 {% extends "base.html" %}
+{% import "_macros.html" as m %}
 {% block title %}Projelerimiz — Onhas Yapı{% endblock %}
+{% block og_title %}Projelerimiz — Onhas Yapı{% endblock %}
 
 {% block content %}
-<!-- SAYFA BANNER -->
 <section class="page-banner">
     <div class="container">
         <h1>Projelerimiz</h1>
-        <p>Devam eden, tamamlanan ve gelecek projelerimizi keşfedin.</p>
+        <p>Kat karşılığı ve kendi arsamız üzerinde geliştirdiğimiz anahtar teslim konut projeleri.</p>
     </div>
 </section>
 
-<!-- PROJE SEKMELERİ -->
-<section class="py-5 project-tabs">
+<section class="py-5">
     <div class="container py-4">
-        <!-- Sekme Butonları -->
-        <ul class="nav nav-pills justify-content-center" id="projectTabs" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="devam-tab" data-bs-toggle="pill" data-bs-target="#devam" type="button" role="tab" aria-selected="true">
-                    <i class="bi bi-cone-striped me-2"></i>Devam Eden
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="biten-tab" data-bs-toggle="pill" data-bs-target="#biten" type="button" role="tab" aria-selected="false">
-                    <i class="bi bi-check-circle me-2"></i>Tamamlanan
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="gelecek-tab" data-bs-toggle="pill" data-bs-target="#gelecek" type="button" role="tab" aria-selected="false">
-                    <i class="bi bi-calendar3 me-2"></i>Gelecek
-                </button>
-            </li>
-        </ul>
+        {% if projects %}
+        {{ m.proje_slider(projects, 'allSlider') }}
 
-        <!-- Sekme İçerikleri -->
-        <div class="tab-content" id="projectTabsContent">
-            <!-- DEVAM EDEN PROJELER -->
-            <div class="tab-pane fade show active" id="devam" role="tabpanel" aria-labelledby="devam-tab">
-                <div class="row g-4">
-                    {% set devam_projeler = projeler | selectattr('status', 'equalto', 'devam') | list %}
-                    {% for proje in devam_projeler %}
-                    <div class="col-md-6 col-lg-4">
-                        <div class="card-custom">
-                            {% if proje.image %}
-                            <img src="{{ proje.image }}" class="card-img-top" alt="{{ proje.title }}" loading="lazy">
-                            {% else %}
-                            <div class="ph-panel ph-panel--card" style="height: 240px;">
-                                <img src="{{ url_for('static', filename='img/onhas-mark-light.svg') }}" class="ph-ink-light" alt="">
-                                <img src="{{ url_for('static', filename='img/onhas-mark.svg') }}" class="ph-ink-dark" alt="">
-                            </div>
-                            {% endif %}
-                            <div class="card-body">
-                                <span class="card-badge badge-ongoing">Devam Ediyor</span>
-                                <h5 class="card-title">{{ proje.title }}</h5>
-                                <p class="card-text">{{ proje.description }}</p>
-                                {% if proje.konum %}
-                                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 12px;">
-                                    <i class="bi bi-geo-alt me-1"></i>{{ proje.konum }}
-                                </p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="col-12 text-center py-5">
-                        <i class="bi bi-cone-striped" style="font-size: 3rem; color: rgba(var(--soft-rgb),0.2);"></i>
-                        <p style="color: var(--text-secondary); margin-top: 16px;">Şu anda devam eden proje bulunmamaktadır.</p>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
+        <div class="row g-4 mt-4">
+            {% for proje in projects %}
+            <div class="col-md-6 col-lg-4">{{ m.proje_kart(proje) }}</div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="ph-panel" style="height: 240px; flex-direction: column; gap: 14px;">
+            <p style="position: relative; margin: 0; color: var(--text-secondary); font-weight: 600;">
+                Proje kartları çok yakında burada olacak.
+            </p>
+            <a href="{{ url_for('iletisim') }}" class="btn btn-outline-gold" style="position: relative;">Bize Ulaşın</a>
+        </div>
+        {% endif %}
 
-            <!-- TAMAMLANAN PROJELER -->
-            <div class="tab-pane fade" id="biten" role="tabpanel" aria-labelledby="biten-tab">
-                <div class="row g-4">
-                    {% set biten_projeler = projeler | selectattr('status', 'equalto', 'bitti') | list %}
-                    {% for proje in biten_projeler %}
-                    <div class="col-md-6 col-lg-4">
-                        <div class="card-custom">
-                            {% if proje.image %}
-                            <img src="{{ proje.image }}" class="card-img-top" alt="{{ proje.title }}" loading="lazy">
-                            {% else %}
-                            <div class="ph-panel ph-panel--card" style="height: 240px;">
-                                <img src="{{ url_for('static', filename='img/onhas-mark-light.svg') }}" class="ph-ink-light" alt="">
-                                <img src="{{ url_for('static', filename='img/onhas-mark.svg') }}" class="ph-ink-dark" alt="">
-                            </div>
-                            {% endif %}
-                            <div class="card-body">
-                                <span class="card-badge badge-completed">Tamamlandı</span>
-                                <h5 class="card-title">{{ proje.title }}</h5>
-                                <p class="card-text">{{ proje.description }}</p>
-                                {% if proje.konum %}
-                                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 12px;">
-                                    <i class="bi bi-geo-alt me-1"></i>{{ proje.konum }}
-                                </p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="col-12 text-center py-5">
-                        <i class="bi bi-check-circle" style="font-size: 3rem; color: rgba(var(--soft-rgb),0.2);"></i>
-                        <p style="color: var(--text-secondary); margin-top: 16px;">Henüz tamamlanan proje eklenmemiştir.</p>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <!-- GELECEK PROJELER -->
-            <div class="tab-pane fade" id="gelecek" role="tabpanel" aria-labelledby="gelecek-tab">
-                <div class="row g-4">
-                    {% set gelecek_projeler = projeler | selectattr('status', 'equalto', 'gelecek') | list %}
-                    {% for proje in gelecek_projeler %}
-                    <div class="col-md-6 col-lg-4">
-                        <div class="card-custom">
-                            {% if proje.image %}
-                            <img src="{{ proje.image }}" class="card-img-top" alt="{{ proje.title }}" loading="lazy">
-                            {% else %}
-                            <div class="ph-panel ph-panel--card" style="height: 240px;">
-                                <img src="{{ url_for('static', filename='img/onhas-mark-light.svg') }}" class="ph-ink-light" alt="">
-                                <img src="{{ url_for('static', filename='img/onhas-mark.svg') }}" class="ph-ink-dark" alt="">
-                            </div>
-                            {% endif %}
-                            <div class="card-body">
-                                <span class="card-badge badge-upcoming">Gelecek</span>
-                                <h5 class="card-title">{{ proje.title }}</h5>
-                                <p class="card-text">{{ proje.description }}</p>
-                                {% if proje.konum %}
-                                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 12px;">
-                                    <i class="bi bi-geo-alt me-1"></i>{{ proje.konum }}
-                                </p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="col-12 text-center py-5">
-                        <i class="bi bi-calendar3" style="font-size: 3rem; color: rgba(var(--soft-rgb),0.2);"></i>
-                        <p style="color: var(--text-secondary); margin-top: 16px;">Gelecek proje planlaması devam etmektedir.</p>
-                    </div>
-                    {% endfor %}
-                </div>
+        <div class="text-center mt-5">
+            <div class="ph-panel" style="height: auto; padding: 42px 28px; flex-direction: column; gap: 16px;">
+                <h2 style="position: relative; font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 800; margin: 0;">
+                    Arsanız mı var? <span class="gold">Birlikte değerlendirelim.</span>
+                </h2>
+                <p style="position: relative; color: var(--text-secondary); max-width: 620px; margin: 0;">
+                    Kat karşılığı veya anahtar teslim modeliyle arsanızı birlikte projelendirelim.
+                    Keşif ve ön değerlendirme ücretsiz.
+                </p>
+                <a href="{{ url_for('iletisim') }}" class="btn btn-gold" style="position: relative;">
+                    <i class="bi bi-telephone me-2"></i>Keşif Talep Et
+                </a>
             </div>
         </div>
-
-        <!-- Veri yoksa -->
-        {% if not projeler %}
-        <div class="row g-4 mt-4">
-            <div class="col-12">
-                <div class="ph-panel" style="height: 200px; flex-direction: column; gap: 12px;">
-                    <p style="position: relative; margin: 0; color: var(--text-secondary); font-weight: 600;">Proje kartları çok yakında burada olacak.</p>
-                    <a href="{{ url_for('iletisim') }}" class="btn btn-outline-gold" style="position: relative;">Bize Ulaşın</a>
-                </div>
-            </div>
-        {% endif %}
     </div>
 </section>
 {% endblock %}

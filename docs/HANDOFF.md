@@ -61,3 +61,45 @@ Ek: tam konuşma için `docs/SOHBET-vscode-onhas.md`.
 ## 9. Güncel iletişim bilgisi
 - Telefon (ayarlar.telefon): **+90 532 476 10 56**
 - WhatsApp (ayarlar.whatsapp): 905336400937 — **güncellenmedi**, müşteri onayı bekliyor
+
+---
+
+## 10. Proje yönetimi + iletişim formu (2026-12-13)
+
+### Proje ekleme (admin)
+`/yonetim/panel/projeler` → **Yeni Proje Ekle**. Alanlar:
+- **Başlık** (slug otomatik üretilir: `guzelbahce-deniz-villasi`)
+- **Model**: Kat Karşılığı / Kendi Arsamız / Anahtar Teslim
+- **Durum**: Devam Ediyor / Tamamlandı / Yakında
+- **Konum**, **Teslim Yılı**
+- **Kapak fotoğrafı** (tek) + **Galeri fotoğrafları** (çoklu, mevcuda eklenir)
+- **Kısa açıklama** (kartlarda, 240 karakter) + **Genel açıklama** (detay sayfasında)
+- **Künye / Özellikler**: her satır `Etiket: Değer`
+  ```
+  Daire Tipleri: 2+1, 3+1
+  2+1 Daire: 95 m²
+  3+1 Daire: 145 m²
+  Toplam İnşaat Alanı: 4.200 m²
+  Denize Uzaklık: 1,2 km
+  Merkeze Uzaklık: 800 m
+  ```
+- **Sıra No** (küçük önce) + **anasayfada öne çıkar** kutusu
+
+Görseller `static/uploads` (mount) → yükleme anında canlı. Kod değişikliği deploy ister.
+
+### Görünen yerler
+- **Anasayfa**: "Öne Çıkan Projeler" yatay slider (öne çıkar işaretliler; yoksa ilk 6)
+- **/projeler**: slider + grid, kart → detay
+- **/projeler/&lt;slug&gt;**: kapak, genel açıklama, galeri, sağda yapışkan künye + CTA
+
+### İletişim formu
+`/iletisim#mesaj` → ad, telefon, e-posta, mesaj, KVKK onayı.
+- Her mesaj **`messages` tablosuna** yazılır (kaybolmaz), `/yonetim/panel/mesajlar`'dan okunur
+- Bot koruması: honeypot alanı + 3 saniyeden hızlı gönderim reddi + IP hız sınırı
+- **E-posta gönderimi SMTP ayarı ister.** Container'a şu env'ler verilmeli:
+  `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `CONTACT_TO` (varsayılan: settings.email), `SMTP_FROM`
+- SMTP yoksa form yine çalışır; mesaj panelde görünür ama mail gitmez (`sent_mail=0`)
+
+## 11. Güncel iletişim
+- Telefon: **+90 532 476 10 56** · WhatsApp: **905324761056** (ikisi de güncel)
+- Görünen e-posta: `info@onhasyapi.com.tr` — müşteri `info@onhas.com.tr` dedi, **teyit bekliyor**

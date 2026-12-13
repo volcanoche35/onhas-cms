@@ -106,6 +106,7 @@
                 <a href="{{ url_for('admin_panel') }}" class="nav-link"><i class="bi bi-speedometer2"></i> Dashboard</a>
                 <a href="{{ url_for('admin_icerik') }}" class="nav-link"><i class="bi bi-file-text"></i> İçerik Yönetimi</a>
                 <a href="{{ url_for('admin_projeler') }}" class="nav-link active"><i class="bi bi-building"></i> Proje Yönetimi</a>
+                <a href="{{ url_for('admin_mesajlar') }}" class="nav-link"><i class="bi bi-envelope"></i> Mesajlar</a>
                 <a href="{{ url_for('admin_ayarlar') }}" class="nav-link"><i class="bi bi-gear"></i> Site Ayarları</a>
             </nav>
             <div class="sidebar-footer">
@@ -162,8 +163,8 @@
                             {% for proje in projeler %}
                             <tr>
                                 <td>
-                                    {% if proje.foto %}
-                                    <img src="{{ proje.foto }}" class="project-thumb" alt="{{ proje.title }}">
+                                    {% if proje.image %}
+                                    <img src="{{ proje.image }}" class="project-thumb" alt="{{ proje.title }}">
                                     {% else %}
                                     <div class="project-thumb" style="display: flex; align-items: center; justify-content: center; background: #f0f0f0;">
                                         <i class="bi bi-image" style="color: #ccc; font-size: 1.4rem;"></i>
@@ -177,15 +178,15 @@
                                     </div>
                                 </td>
                                 <td>
-                                    {% if proje.durum == 'devam' %}
+                                    {% if proje.status == 'devam' %}
                                     <span class="badge-durum" style="background: rgba(255,193,7,0.15); color: #b8970a;">Devam Ediyor</span>
-                                    {% elif proje.durum == 'bitti' %}
+                                    {% elif proje.status == 'bitti' %}
                                     <span class="badge-durum" style="background: rgba(25,135,84,0.15); color: #198754;">Tamamlandı</span>
                                     {% else %}
                                     <span class="badge-durum" style="background: rgba(13,110,253,0.15); color: #0d6efd;">Gelecek</span>
                                     {% endif %}
                                 </td>
-                                <td><i class="bi bi-geo-alt me-1" style="color: #adb5bd;"></i>{{ proje.konum or '—' }}</td>
+                                <td><i class="bi bi-geo-alt me-1" style="color: #adb5bd;"></i>{{ proje.location or '—' }}</td>
                                 <td>
                                     <div class="d-flex gap-1">
                                         <button class="btn-action btn-action-edit" onclick="editProje({{ proje.id }})" title="Düzenle">
@@ -243,18 +244,49 @@
                                     <option value="gelecek">Gelecek</option>
                                 </select>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
+                                <label class="form-label">Model</label>
+                                <select name="kategori" id="projeKategori" class="form-select">
+                                    <option value="kat_karsiligi">Kat Karşılığı</option>
+                                    <option value="kendi_arsa">Kendi Arsamız</option>
+                                    <option value="anahtar_teslim">Anahtar Teslim</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
                                 <label class="form-label">Konum</label>
                                 <input type="text" name="konum" id="projeKonum" class="form-control" placeholder="Güzelbahçe / İzmir">
                             </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Teslim Yılı</label>
+                                <input type="text" name="yil" id="projeYil" class="form-control" placeholder="2024">
+                            </div>
                             <div class="col-md-6">
-                                <label class="form-label">Fotoğraf Yükle</label>
+                                <label class="form-label">Kapak Fotoğrafı</label>
                                 <input type="file" name="foto" id="projeFoto" class="form-control" accept="image/*">
-                                <div style="font-size: 0.75rem; color: #6c757d; margin-top: 4px;">Maks 5MB, JPG/PNG/WebP</div>
+                                <div style="font-size: 0.75rem; color: #6c757d; margin-top: 4px;">Boş bırakılırsa mevcut kapak korunur.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Galeri Fotoğrafları</label>
+                                <input type="file" name="galeri" id="projeGaleri" class="form-control" accept="image/*" multiple>
+                                <div style="font-size: 0.75rem; color: #6c757d; margin-top: 4px;">Birden fazla seçebilirsiniz; mevcut galeriye eklenir.</div>
                             </div>
                             <div class="col-12">
-                                <label class="form-label">Açıklama *</label>
-                                <textarea name="aciklama" id="projeAciklama" class="form-control" rows="4" required placeholder="Proje hakkında detaylı açıklama"></textarea>
+                                <label class="form-label">Kısa Açıklama *</label>
+                                <textarea name="aciklama" id="projeAciklama" class="form-control" rows="2" required maxlength="240" placeholder="Kartlarda görünecek 1-2 cümle"></textarea>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Genel Açıklama</label>
+                                <textarea name="detay" id="projeDetay" class="form-control" rows="5" placeholder="Projenin detay sayfasındaki uzun anlatımı"></textarea>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label">Künye / Özellikler</label>
+                                <textarea name="ozellikler" id="projeOzellikler" class="form-control" rows="6"
+                                          placeholder="Her satıra bir bilgi, &quot;Etiket: Değer&quot; biçiminde&#10;Örn:&#10;Daire Tipleri: 2+1, 3+1&#10;2+1 Daire: 95 m²&#10;3+1 Daire: 145 m²&#10;Toplam İnşaat Alanı: 4.200 m²&#10;Denize Uzaklık: 1,2 km&#10;Merkeze Uzaklık: 800 m"></textarea>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Sıra No</label>
+                                <input type="number" name="sira" id="projeSira" class="form-control" value="0">
+                                <div style="font-size: 0.75rem; color: #6c757d; margin-top: 4px;">Küçük sayı önce gösterilir.</div>
                             </div>
                             <div class="col-12">
                                 <div class="form-check">
@@ -284,6 +316,12 @@
             document.getElementById('projeBaslik').value = '';
             document.getElementById('projeDurum').value = 'devam';
             document.getElementById('projeKonum').value = '';
+            document.getElementById('projeYil').value = '';
+            document.getElementById('projeKategori').value = 'kat_karsiligi';
+            document.getElementById('projeSira').value = 0;
+            document.getElementById('projeDetay').value = '';
+            document.getElementById('projeOzellikler').value = '';
+            document.getElementById('projeGaleri').value = '';
             document.getElementById('projeAciklama').value = '';
             document.getElementById('projeOnecikar').checked = false;
             document.getElementById('projeFoto').value = '';
@@ -292,13 +330,19 @@
         function editProje(id) {
             // Bu fonksiyon AJAX ile proje verisini çeker veya sunucudan gelen veriyle doldurulur
             // Template tarafında data attributeları ile desteklenebilir
-            fetch('/yonetim/proje/' + id + '/json')
+            fetch('/yonetim/panel/projeler/' + id + '/json')
                 .then(r => r.json())
                 .then(p => {
                     document.getElementById('projeId').value = p.id;
                     document.getElementById('projeBaslik').value = p.baslik;
                     document.getElementById('projeDurum').value = p.durum;
                     document.getElementById('projeKonum').value = p.konum || '';
+                    document.getElementById('projeYil').value = p.yil || '';
+                    document.getElementById('projeKategori').value = p.kategori || 'kat_karsiligi';
+                    document.getElementById('projeSira').value = p.sira || 0;
+                    document.getElementById('projeDetay').value = p.detay || '';
+                    document.getElementById('projeOzellikler').value = p.ozellikler || '';
+                    document.getElementById('projeGaleri').value = '';
                     document.getElementById('projeAciklama').value = p.aciklama;
                     document.getElementById('projeOnecikar').checked = p.onecikar || false;
                     document.getElementById('projeModalLabel').innerHTML = '<i class="bi bi-pencil me-2" style="color: var(--accent);"></i>Proje Düzenle: ' + p.baslik;

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_macros.html" as m %}
 {% block title %}Onhas Yapı — Güvenle İnşa Ediyoruz{% endblock %}
 
 {% block content %}
@@ -90,43 +91,21 @@
         <div class="section-header">
             <span class="section-badge">Projelerimiz</span>
             <h2 class="section-title">Öne Çıkan <span class="gold">Projeler</span></h2>
-            <p class="section-desc">Tamamladığımız ve devam eden projelerimizden seçmeler. Her biri kalite ve güvenin eseri.</p>
+            <p class="section-desc">Kat karşılığı ve kendi arsamız üzerinde yürüttüğümüz anahtar teslim projelerden seçkiler.</p>
         </div>
-        <div class="row g-4">
-            {% for proje in one_cikan_projeler[:3] %}
-            <div class="col-md-6 col-lg-4">
-                <div class="card-custom">
-                    {% if proje.image %}
-                    <img src="{{ proje.image }}" class="card-img-top" alt="{{ proje.title }}" loading="lazy">
-                    {% else %}
-                    <div class="ph-panel ph-panel--card" style="height: 240px;">
-                        <img src="{{ url_for('static', filename='img/onhas-mark-light.svg') }}" class="ph-ink-light" alt="">
-                        <img src="{{ url_for('static', filename='img/onhas-mark.svg') }}" class="ph-ink-dark" alt="">
-                    </div>
-                    {% endif %}
-                    <div class="card-body">
-                        <span class="card-badge {% if proje.status == 'devam' %}badge-ongoing{% elif proje.status == 'bitti' %}badge-completed{% else %}badge-upcoming{% endif %}">
-                            {% if proje.status == 'devam' %}Devam Ediyor{% elif proje.status == 'bitti' %}Tamamlandı{% else %}Gelecek{% endif %}
-                        </span>
-                        <h5 class="card-title">{{ proje.title or 'Proje Başlığı' }}</h5>
-                        <p class="card-text">{{ proje.description[:120] or 'Proje açıklaması buraya gelecek.' }}{% if proje.description and proje.description|length > 120 %}...{% endif %}</p>
-                    </div>
-                </div>
-            </div>
-            {% else %}
-            <div class="col-12">
-                <div class="ph-panel" style="height: 220px; flex-direction: column; gap: 14px;">
-                    <p style="position: relative; margin: 0; color: var(--text-secondary); font-weight: 600;">Proje kartları çok yakında burada olacak.</p>
-                    <a href="{{ url_for('iletisim') }}" class="btn btn-outline-gold" style="position: relative;">Bize Ulaşın</a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        <div class="text-center mt-5">
+        {% if one_cikan_projeler %}
+        {{ m.proje_slider(one_cikan_projeler, 'homeSlider') }}
+        <div class="text-center mt-4">
             <a href="{{ url_for('projeler') }}" class="btn btn-outline-gold">
                 Tüm Projeleri Gör <i class="bi bi-arrow-right ms-2"></i>
             </a>
         </div>
+        {% else %}
+        <div class="ph-panel" style="height: 220px; flex-direction: column; gap: 14px;">
+            <p style="position: relative; margin: 0; color: var(--text-secondary); font-weight: 600;">Proje kartları çok yakında burada olacak.</p>
+            <a href="{{ url_for('iletisim') }}" class="btn btn-outline-gold" style="position: relative;">Bize Ulaşın</a>
+        </div>
+        {% endif %}
     </div>
 </section>
 
@@ -167,7 +146,7 @@
             <div class="col-md-6 col-lg-4">
                 <div class="service-card">
                     <div class="service-icon"><i class="bi bi-tools"></i></div>
-                    <h4>Tadilat & Yenileme</h4>
+                    <h4>Anahtar Teslim</h4>
                     <p>Mevcut yapılarınızı modern standartlara uygun şekilde yeniliyoruz.</p>
                 </div>
             </div>

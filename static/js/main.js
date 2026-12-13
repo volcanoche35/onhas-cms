@@ -50,3 +50,15 @@ document.querySelectorAll('a.tel-link[data-tel]').forEach(function (a) {
     var t = a.getAttribute('data-tel');
     if (t) { a.setAttribute('href', t); }
 });
+
+// === Proje slider'ı ===
+document.querySelectorAll('[data-slider-prev], [data-slider-next]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-slider-prev') || btn.getAttribute('data-slider-next');
+        var el = document.getElementById(id);
+        if (!el) return;
+        var slide = el.querySelector('.proj-slide');
+        var step = slide ? slide.getBoundingClientRect().width + 22 : 320;
+        el.scrollBy({ left: btn.hasAttribute('data-slider-next') ? step : -step, behavior: 'smooth' });
+    });
+});
