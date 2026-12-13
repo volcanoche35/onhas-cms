@@ -27,23 +27,15 @@
                 </div>
             </div>
             <div class="col-lg-6">
-                <div class="hero-visual">
-                    <img src="{{ url_for('static', filename='img/hero-proje.jpg') }}"
-                         class="hero-visual__img" alt="Tamamlanan villa projemiz — Yelki, Güzelbahçe"
-                         width="788" height="657" fetchpriority="high">
-                    <span class="hero-visual__shade" aria-hidden="true"></span>
+                <div class="hero-visual hero-visual--cizim">
+                    <img src="{{ url_for('static', filename='img/hero-cizim.svg') }}"
+                         class="hero-visual__art" alt="İnşaat halindeki bina ve kule vinç — kat karşılığı üretim"
+                         width="640" height="520" fetchpriority="high">
                     <span class="hero-visual__frame" aria-hidden="true"></span>
-                    {% set vitrin = one_cikan_projeler[0] if one_cikan_projeler else none %}
-                    <a class="hero-chip" href="{% if vitrin and vitrin.slug %}{{ url_for('proje_detay', slug=vitrin.slug) }}{% else %}{{ url_for('projeler') }}{% endif %}">
-                        <span class="hero-chip__dot" aria-hidden="true"></span>
-                        <span class="hero-chip__body">
-                            <span class="hero-chip__label">Tamamlanan Proje</span>
-                            <span class="hero-chip__title">
-                                {{ vitrin.title if vitrin else 'Projelerimiz' }}{% if vitrin and vitrin.location %} · {{ vitrin.location }}{% endif %}
-                            </span>
-                        </span>
-                        <i class="bi bi-arrow-up-right hero-chip__arrow" aria-hidden="true"></i>
-                    </a>
+                    <span class="hero-visual__caption">
+                        <span class="hero-visual__dot" aria-hidden="true"></span>
+                        Kat karşılığı · Anahtar teslim
+                    </span>
                 </div>
             </div>
         </div>
