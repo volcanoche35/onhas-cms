@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_macros.html" as m %}
 {% block title %}Hakkımızda — Onhas Yapı{% endblock %}
 
 {% block content %}
@@ -28,7 +29,7 @@
             </div>
             <div class="col-lg-6">
                 <div class="about-image-wrapper">
-                    <div class="ph-panel" style="height: 450px;"></div>
+                    <div class="ph-panel" style="height: 450px;">{{ m.filigran('logo') }}</div>
                 </div>
             </div>
         </div>

@@ -4,6 +4,11 @@
 <span class="telnum">{% for part in clean.split() %}<span>{{ part }}</span>{% if not loop.last %} {% endif %}{% endfor %}</span>
 {%- endmacro %}
 
+{% macro filigran(varyant='logo') -%}
+<img src="{{ url_for('static', filename='img/onhas-' + varyant + '-light.svg') }}" class="ph-ink-light" alt="Onhas Yapı" loading="lazy">
+<img src="{{ url_for('static', filename='img/onhas-' + varyant + '.svg') }}" class="ph-ink-dark" alt="Onhas Yapı" loading="lazy">
+{%- endmacro %}
+
 {% macro kategori_adi(k) -%}
 {%- if k == 'kendi_arsa' %}Kendi Arsamız{% elif k == 'anahtar_teslim' %}Anahtar Teslim{% else %}Kat Karşılığı{% endif -%}
 {% endmacro %}
