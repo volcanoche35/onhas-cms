@@ -1533,3 +1533,62 @@ body[data-theme="light"] .ph-ink-dark  { display: block; }
 
 /* === Form bal küpü (bot tuzağı) === */
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* === Proje fotoğraf slider'ı (tek sayfada) === */
+.gal-wrap { position: relative; }
+.gal-slider {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    background: var(--surface);
+}
+.gal-slider::-webkit-scrollbar { display: none; }
+.gal-slide { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
+.gal-slide img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+
+.gal-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid rgba(245, 239, 230, .25);
+    background: rgba(5, 18, 48, .55);
+    color: #F5EFE6; backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem; cursor: pointer; z-index: 3;
+    transition: var(--transition);
+}
+.gal-btn:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.gal-prev { left: 16px; }
+.gal-next { right: 16px; }
+
+.gal-counter {
+    position: absolute; right: 18px; bottom: 18px;
+    background: rgba(5, 18, 48, .62); color: #F5EFE6;
+    border: 1px solid rgba(245, 239, 230, .18);
+    padding: 5px 12px; border-radius: 30px;
+    font-size: .78rem; font-weight: 600; letter-spacing: .5px;
+    backdrop-filter: blur(8px); z-index: 3;
+}
+.gal-thumbs {
+    display: flex; gap: 8px; overflow-x: auto;
+    margin-top: 12px; padding-bottom: 6px; scrollbar-width: thin;
+}
+.gal-thumb {
+    flex: 0 0 96px; padding: 0; background: none; cursor: pointer;
+    border: 2px solid transparent; border-radius: var(--radius-sm);
+    overflow: hidden; opacity: .55; transition: var(--transition);
+}
+.gal-thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.gal-thumb:hover { opacity: .85; }
+.gal-thumb.active { border-color: var(--accent-soft); opacity: 1; }
+
+@media (max-width: 767.98px) {
+    .gal-slide img { aspect-ratio: 4 / 3; }
+    .gal-btn { width: 38px; height: 38px; font-size: 1rem; }
+    .gal-prev { left: 8px; } .gal-next { right: 8px; }
+    .gal-thumb { flex: 0 0 72px; }
+}

@@ -7,6 +7,10 @@
 {% endblock %}
 
 {% block content %}
+{% set fotolar = [] %}
+{% if proje.image %}{% set _ = fotolar.append(proje.image) %}{% endif %}
+{% for f in galeri %}{% if f != proje.image %}{% set _ = fotolar.append(f) %}{% endif %}{% endfor %}
+
 <section class="page-banner">
     <div class="container">
         <p style="margin-bottom: 6px; font-size: .85rem; color: var(--accent-soft); letter-spacing: 1.5px; text-transform: uppercase;">
@@ -19,9 +23,33 @@
 
 <section class="py-5">
     <div class="container py-4">
-        {% if proje.image %}
-        <div class="proj-hero mb-5">
-            <img src="{{ proje.image }}" alt="{{ proje.title }}">
+
+        {% if fotolar %}
+        <div class="gal-wrap mb-5">
+            <div class="gal-slider" tabindex="0" aria-label="{{ proje.title }} fotoğrafları">
+                {% for f in fotolar %}
+                <div class="gal-slide">
+                    <img src="{{ f }}" alt="{{ proje.title }} — fotoğraf {{ loop.index }}"
+                         loading="{{ 'eager' if loop.first else 'lazy' }}">
+                </div>
+                {% endfor %}
+            </div>
+            {% if fotolar|length > 1 %}
+            <button type="button" class="gal-btn gal-prev" data-gal="prev" aria-label="Önceki fotoğraf">
+                <i class="bi bi-chevron-left"></i>
+            </button>
+            <button type="button" class="gal-btn gal-next" data-gal="next" aria-label="Sonraki fotoğraf">
+                <i class="bi bi-chevron-right"></i>
+            </button>
+            <div class="gal-counter"><span class="gal-index">1</span> / {{ fotolar|length }}</div>
+            <div class="gal-thumbs">
+                {% for f in fotolar %}
+                <button type="button" class="gal-thumb {% if loop.first %}active{% endif %}" data-i="{{ loop.index0 }}" aria-label="Fotoğraf {{ loop.index }}">
+                    <img src="{{ f }}" alt="" loading="lazy">
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
         </div>
         {% else %}
         <div class="ph-panel mb-5" style="height: 340px;">
@@ -38,19 +66,6 @@
                 <p style="color: var(--text-secondary); font-size: 1.02rem; line-height: 1.8; white-space: pre-line;">
                     {{ proje.long_description or proje.description or 'Bu proje için açıklama yakında eklenecek.' }}
                 </p>
-
-                {% if galeri %}
-                <h3 style="font-size: .82rem; text-transform: uppercase; letter-spacing: 1.8px; color: var(--accent-soft); margin: 36px 0 6px; font-weight: 700;">
-                    Fotoğraflar
-                </h3>
-                <div class="proj-gallery">
-                    {% for foto in galeri %}
-                    <a href="{{ foto }}" target="_blank" rel="noopener">
-                        <img src="{{ foto }}" alt="{{ proje.title }} fotoğraf {{ loop.index }}" loading="lazy">
-                    </a>
-                    {% endfor %}
-                </div>
-                {% endif %}
             </div>
 
             <aside class="proj-side">

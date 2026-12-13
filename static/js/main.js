@@ -62,3 +62,42 @@ document.querySelectorAll('[data-slider-prev], [data-slider-next]').forEach(func
         el.scrollBy({ left: btn.hasAttribute('data-slider-next') ? step : -step, behavior: 'smooth' });
     });
 });
+
+// === Proje fotoğraf slider'ı (sayfa içinde, sekme açmadan) ===
+document.querySelectorAll('.gal-wrap').forEach(function (wrap) {
+    var track = wrap.querySelector('.gal-slider');
+    if (!track) return;
+    var slides = track.querySelectorAll('.gal-slide');
+    var counter = wrap.querySelector('.gal-index');
+    var thumbs = wrap.querySelectorAll('.gal-thumb');
+    var total = slides.length;
+    if (total < 2) return;
+
+    function current() { return Math.round(track.scrollLeft / track.clientWidth); }
+    function go(i) {
+        i = Math.max(0, Math.min(total - 1, i));
+        track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+    }
+    function sync() {
+        var i = current();
+        if (counter) counter.textContent = i + 1;
+        thumbs.forEach(function (t, j) { t.classList.toggle('active', j === i); });
+        if (thumbs[i] && thumbs[i].scrollIntoView) {
+            thumbs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+        }
+    }
+
+    wrap.querySelectorAll('.gal-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            go(current() + (btn.getAttribute('data-gal') === 'next' ? 1 : -1));
+        });
+    });
+    thumbs.forEach(function (t) {
+        t.addEventListener('click', function () { go(parseInt(t.getAttribute('data-i'), 10)); });
+    });
+    track.addEventListener('scroll', function () { window.clearTimeout(track._t); track._t = window.setTimeout(sync, 90); }, { passive: true });
+    track.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); }
+    });
+});
