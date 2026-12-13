@@ -101,3 +101,28 @@ document.querySelectorAll('.gal-wrap').forEach(function (wrap) {
         if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); }
     });
 });
+
+// === Hero çizim döngüsü (varsayılan 2 sn) ===
+document.querySelectorAll('.hero-slides[data-rotate]').forEach(function (wrap) {
+    var slides = wrap.querySelectorAll('.hero-slide');
+    if (slides.length < 2) return;
+    var sure = parseInt(wrap.getAttribute('data-rotate'), 10) || 2000;
+    var i = 0, timer = null;
+    var azHareket = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (azHareket) return;   // hareket hassasiyeti varsa döndürme
+
+    function goster(n) {
+        slides[i].classList.remove('is-active');
+        i = (n + slides.length) % slides.length;
+        slides[i].classList.add('is-active');
+    }
+    function basla() { if (!timer) timer = window.setInterval(function () { goster(i + 1); }, sure); }
+    function dur() { window.clearInterval(timer); timer = null; }
+
+    basla();
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { dur(); } else { basla(); }
+    });
+    wrap.addEventListener('mouseenter', dur);
+    wrap.addEventListener('mouseleave', basla);
+});

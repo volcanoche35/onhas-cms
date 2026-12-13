@@ -1604,72 +1604,7 @@ body[data-theme="light"] .proj-card__media img.ph-ink-dark { display: block; }
     .gal-thumb { flex: 0 0 72px; }
 }
 
-/* === Hero görseli (anasayfa) === */
-.hero-visual {
-    position: relative;
-    border-radius: 22px;
-    overflow: hidden;
-    border: 1px solid rgba(var(--soft-rgb), .20);
-    box-shadow: 0 34px 80px -34px rgba(5, 18, 48, .62);
-    isolation: isolate;
-}
-.hero-visual__img {
-    width: 100%;
-    height: 500px;
-    object-fit: cover;
-    display: block;
-    transform: scale(1.01);
-}
-.hero-visual__shade {
-    position: absolute; inset: 0; z-index: 1; pointer-events: none;
-    background:
-        linear-gradient(180deg, rgba(5, 18, 48, 0) 38%, rgba(5, 18, 48, .38) 68%, rgba(5, 18, 48, .82) 100%),
-        linear-gradient(115deg, rgba(47, 36, 131, .22) 0%, rgba(5, 18, 48, 0) 55%);
-}
-.hero-visual__frame {
-    position: absolute; inset: 16px; z-index: 2; pointer-events: none;
-    border: 1px solid rgba(245, 239, 230, .18);
-    border-radius: 14px;
-}
-.hero-chip {
-    position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 3;
-    display: flex; align-items: center; gap: 12px;
-    padding: 13px 16px;
-    border-radius: 14px;
-    background: rgba(5, 18, 48, .55);
-    border: 1px solid rgba(245, 239, 230, .16);
-    backdrop-filter: blur(10px);
-    color: #F5EFE6; text-decoration: none;
-    transition: var(--transition);
-}
-.hero-chip:hover, .hero-chip:focus-visible {
-    background: rgba(5, 18, 48, .74);
-    border-color: rgba(var(--soft-rgb), .45);
-    color: #fff;
-}
-.hero-chip__dot {
-    flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%;
-    background: #CC1236; box-shadow: 0 0 0 4px rgba(204, 18, 54, .22);
-}
-.hero-chip__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hero-chip__label {
-    font-size: .66rem; letter-spacing: 1.8px; text-transform: uppercase;
-    color: rgba(245, 239, 230, .68); font-weight: 700;
-}
-.hero-chip__title {
-    font-size: .94rem; font-weight: 700; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis;
-}
-.hero-chip__arrow { margin-left: auto; font-size: .95rem; opacity: .75; }
-
-@media (max-width: 991.98px) {
-    .hero-visual { margin-top: 34px; }
-    .hero-visual__img { height: 300px; }
-    .hero-visual__frame { inset: 10px; border-radius: 12px; }
-    .hero-chip { left: 12px; right: 12px; bottom: 12px; padding: 10px 13px; }
-}
-
-/* === Hero vektörel çizim paneli === */
+/* === Hero vektörel çizim paneli (döngülü) === */
 .hero-visual--cizim {
     position: relative;
     border-radius: 22px;
@@ -1679,30 +1614,28 @@ body[data-theme="light"] .proj-card__media img.ph-ink-dark { display: block; }
         radial-gradient(72% 84% at 70% 8%, rgba(47, 36, 131, .62) 0%, rgba(5, 18, 48, 0) 62%),
         linear-gradient(158deg, #0b1538 0%, #051230 62%, #040c22 100%);
     box-shadow: 0 34px 80px -34px rgba(5, 18, 48, .62);
-    padding: 8px 0 0;
 }
-.hero-visual--cizim .hero-visual__art {
-    width: 100%;
-    height: 460px;
+.hero-slides { position: relative; height: 470px; }
+.hero-slide {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
     object-fit: contain;
-    display: block;
+    opacity: 0;
+    transition: opacity .65s ease;
 }
-.hero-visual__caption {
-    position: absolute; left: 20px; bottom: 18px; z-index: 3;
-    display: inline-flex; align-items: center; gap: 9px;
-    padding: 7px 14px; border-radius: 30px;
-    background: rgba(5, 18, 48, .62);
-    border: 1px solid rgba(238, 180, 128, .26);
-    backdrop-filter: blur(8px);
-    color: #F2E8D8; font-size: .74rem; font-weight: 700;
-    letter-spacing: 1.4px; text-transform: uppercase;
+.hero-slide.is-active { opacity: 1; }
+.hero-visual__frame {
+    position: absolute; inset: 16px; z-index: 2; pointer-events: none;
+    border: 1px solid rgba(245, 239, 230, .14);
+    border-radius: 14px;
 }
-.hero-visual__dot {
-    width: 8px; height: 8px; border-radius: 50%; background: #CC1236;
-    box-shadow: 0 0 0 4px rgba(204, 18, 54, .22);
-}
+.hero-slide:nth-child(2) { transition-delay: .05s; }
+
 @media (max-width: 991.98px) {
     .hero-visual--cizim { margin-top: 34px; }
-    .hero-visual--cizim .hero-visual__art { height: 300px; }
-    .hero-visual__caption { left: 12px; bottom: 12px; font-size: .68rem; padding: 6px 11px; }
+    .hero-slides { height: 310px; }
+    .hero-visual__frame { inset: 10px; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-slide { transition: none; }
 }
