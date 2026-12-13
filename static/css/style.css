@@ -1412,10 +1412,21 @@ body[data-theme="light"] #mainNav .navbar-toggler-icon {
 }
 
 /* === Filigran panelleri — filigran tema eşleşmesi === */
+/* Kapsayıcı kuralları (.ph-panel img, .about-image-wrapper img) daha güçlü olduğu için
+   filigran görselleri ebeveynle birlikte hedeflenir — aksi halde iki logo üst üste görünür. */
 .ph-ink-light { display: block; }
 .ph-ink-dark  { display: none; }
-body[data-theme="light"] .ph-ink-light { display: none; }
-body[data-theme="light"] .ph-ink-dark  { display: block; }
+.ph-panel img.ph-ink-light,
+.about-image-wrapper img.ph-ink-light { display: block; }
+.ph-panel img.ph-ink-dark,
+.about-image-wrapper img.ph-ink-dark,
+.proj-card__media img.ph-ink-dark { display: none; }
+body[data-theme="light"] .ph-panel img.ph-ink-light,
+body[data-theme="light"] .about-image-wrapper img.ph-ink-light,
+body[data-theme="light"] .proj-card__media img.ph-ink-light { display: none; }
+body[data-theme="light"] .ph-panel img.ph-ink-dark,
+body[data-theme="light"] .about-image-wrapper img.ph-ink-dark,
+body[data-theme="light"] .proj-card__media img.ph-ink-dark { display: block; }
 
 /* === Telefon gösterimi (parçalı metin, görsel olarak bitişik) === */
 .telnum span { display: inline; }
