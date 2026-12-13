@@ -16,11 +16,9 @@
         {% if projects %}
         {{ m.proje_slider(projects, 'allSlider') }}
 
-        <div class="row g-4 mt-4">
-            {% for proje in projects %}
-            <div class="col-md-6 col-lg-4">{{ m.proje_kart(proje) }}</div>
-            {% endfor %}
-        </div>
+        <p style="color: var(--text-muted); font-size: .88rem; margin-top: 8px;">
+            {{ projects|length }} proje · kartlara tıklayarak detayları görebilirsiniz.
+        </p>
         {% else %}
         <div class="ph-panel" style="height: 240px; flex-direction: column; gap: 14px;">
             <p style="position: relative; margin: 0; color: var(--text-secondary); font-weight: 600;">

@@ -209,7 +209,7 @@ def init_db():
     default_settings = {
         "site_title":       "Onhas Yapı",
         "site_description": "Onhas Yapı — Güzelbahçe ve İzmir'de inşaat",
-        "email":            "info@onhasyapi.com",
+        "email":            "info@onhas.com.tr",
     }
     for key, value in default_settings.items():
         cur.execute(

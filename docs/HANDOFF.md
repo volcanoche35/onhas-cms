@@ -103,3 +103,22 @@ Görseller `static/uploads` (mount) → yükleme anında canlı. Kod değişikli
 ## 11. Güncel iletişim
 - Telefon: **+90 532 476 10 56** · WhatsApp: **905324761056** (ikisi de güncel)
 - Görünen e-posta: `info@onhasyapi.com.tr` — müşteri `info@onhas.com.tr` dedi, **teyit bekliyor**
+
+---
+
+## 12. Eklenen örnek projeler (2026-12-13)
+`projeler /Biten_projeler/` altındaki gerçek fotoğraflardan iki proje girildi:
+
+| Proje | Konum | Fotoğraf | Künye |
+|---|---|---|---|
+| Yelki Villa | Yelki, Güzelbahçe / İzmir | 9 (kapak: havuzlu dış cephe) | Özel Havuz: Var |
+| Seferihisar Konut Projesi | Seferihisar / İzmir | 4 | Daire Sayısı: 6 · Daire Tipi: 2+1 |
+
+- Fotoğraflar `static/uploads/` içine **1600 px / kalite 82, EXIF temizlenmiş** olarak işlendi (WhatsApp görsellerinde konum verisi kalmasın).
+- Yıl bilgisi müşteriden gelmedi → boş bırakıldı, uydurulmadı.
+- `/projeler` sayfasında slider tek başına gösteriliyor (grid tekrarı kaldırıldı).
+- Görseller mount'ta → yeni fotoğraf yüklemek deploy gerektirmez; kod değişikliği gerektirir.
+
+## 13. E-posta
+Görünen ve form alıcısı: **info@onhas.com.tr** (müşteri teyit etti).
+SMTP bilgileri hâlâ eksik; form mesajları `messages` tablosunda birikiyor.
