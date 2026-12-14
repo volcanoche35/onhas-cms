@@ -193,3 +193,14 @@ Ana sayfa hero'sundaki 4 parçalı SVG slayt galerisi kaldırıldı; yerine logo
 - **Renk kalibrasyonu:** `toneMapping = NoToneMapping` (ACES filmic maviyi pastelleştiriyordu), ışıklar ambient `0xa8b6ff` 0.95 / key 1.9 / rim `0xffc48a` 0.7, `metalness 0.04`, `roughness 0.5`, emissive 0.18 (indigo) / 0.32 (kırmızı). Ölçülen median: mavi (52,43,129) ≈ marka `#2F2483` (47,36,131); kırmızı (169,28,26) ≈ marka `#B50D09` (181,13,9).
 - `app.py`: `/static/` altındaki metin tabanlı dosyalar için **gzip** eklendi (`static_sikistir`) — three.js 691 KB → 171 KB. Cache-Control hâlâ no-cache (ETag ile 304).
 - Ölçümler (canlı, headless Chrome): canvas 544×470, 7. saniye parlak piksel ~7.2k, JS/CSP hatası 0, yatay taşma yok; mobil 390px'te canvas 364×310 aynı kadraj.
+
+## 18. Logo standardizasyonu (2026-12-14, sonrası)
+
+Tek standart: **indigo `#2F2483` + kırmızı `#B50D09` (açık zemin) / ivory `#F5EFE6` + kırmızı `#B50D09` (koyu zemin)**. Tüm logo dosyaları aynı 8 path'i kullanır (geometri birebir).
+
+- **Düzeltilen renk:** `onhas-logo-light.svg`, `onhas-mark-light.svg`, `onhas-wordmark-light.svg` ve bunların raster kopyaları + `og-image.png` kırmızıyı `#E0312A` kullanıyordu → marka kırmızısı `#B50D09`'a çekildi (SVG'de string değişimi; PNG'lerde alfa çözümlemeli piksel dönüşümü, og 13.755 px).
+- **Bozuk ikonlar onarıldı:** `icon-512.png` (içerik 425/512 px'te kesiliyordu) ve `apple-touch-icon.png` (93/180 px) yeniden üretildi — Chrome headless ile `onhas-mark-light.svg`'ten, tam kare opaque (iOS/PWA maskesi kendi köşe yuvarlamasını uygular); `favicon-32.png` yuvarlatılmış köşeli. ⚠️ Chrome headless'te `window-size` yetmiyor: `Emulation.setDeviceMetricsOverride` ile boyut vermezsen görüntü ~457 px yükseklikte kesiliyor (eski ikonların bozukluk sebebi buydu).
+- **Admin paneli:** sidebar/login'deki `◎` metin simgesi (`&#9678;`) gerçek logo markı (`onhas-mark-light.svg`) ile değiştirildi (6 şablon).
+- **Hero (three.js):** zaten `#2f2483` / `#b50d09`; renk kalibrasyonu §17'de.
+- **Kalan (bilinçli):** `onhas-wordmark-ivory.svg` (tamamen ivory) ve `onhas-wordmark-red.svg` (tamamen kırmızı) hiçbir şablonda kullanılmıyor; `onhas-logo.png`, `onhas-wordmark.png`, `onhas-logo-light.png` da kullanılmıyor (yedek varyantlar). Açık tema kapalı olduğu için `*-on-light` / `ph-ink-dark` görselleri indirilse de hiç görünmüyor (ileride açık tema gerekirse hazır).
+- **Müşteri PDF'i:** logonun renk referansı olarak PDF istendi ama dosya sunucuya ulaşmadı; standart mevcut SVG'lerin hex'leri (`#2F2483` / `#B50D09` / `#F5EFE6`) baz alınarak uygulandı. PDF gelirse renkler birebir karşılaştırılmalı.
