@@ -1,2 +1,6 @@
 .secret_key
 instance/*.db-journal
+# SQLite veritabanı — müşteri verisi, depoya girmez
+instance/*.db
+instance/*.db-shm
+instance/*.db-wal

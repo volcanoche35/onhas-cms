@@ -4,3 +4,9 @@ __pycache__
 instance/*.db
 .gitignore
 README.md
+.secret_key
+.env
+.env.*
+docs/
+projeler*/
+instance/

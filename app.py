@@ -21,6 +21,7 @@ from flask import (
     Flask, render_template, request, redirect, url_for,
     flash, session, g, send_from_directory, jsonify, abort
 )
+from flask_wtf.csrf import CSRFProtect
 from flask_login import (
     LoginManager, UserMixin, login_user, logout_user,
     login_required, current_user
@@ -39,9 +40,24 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 # Güvenli secret key — production'da SECRET_KEY env zorunlu
 _secret = os.environ.get("SECRET_KEY")
 if not _secret:
-    _secret = secrets.token_hex(64)
-    print("WARNING: SECRET_KEY not set, using random key (sessions reset on restart)")
+    if os.environ.get("FLASK_DEBUG", "0") == "1":
+        _secret = secrets.token_hex(64)
+        print("UYARI: SECRET_KEY tanımlı değil (geliştirme modu, rastgele anahtar).")
+    else:
+        # Üretimde sabit anahtar zorunlu: aksi halde her başlatmada oturumlar düşer,
+        # CSRF token'ları geçersiz olur ve worker'lar farklı anahtarla çalışabilir.
+        raise RuntimeError("SECRET_KEY ortam değişkeni tanımlı değil — üretimde zorunludur.")
 app.secret_key = _secret
+
+csrf = CSRFProtect(app)   # tüm POST'larda gizli token zorunlu (Origin/Referer kontrolüne ek)
+
+@app.errorhandler(400)
+def bad_request(e):
+    if e.__class__.__name__ == "CSRFError" or "csrf" in str(getattr(e, "description", "")).lower():
+        return ("Oturum doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.", 400)
+    return ("Geçersiz istek.", 400)
+
+
 
 # Session güvenlik ayarları
 app.config.update(
@@ -69,10 +85,17 @@ PRIVATE_PREFIXES = ("10.", "172.16.", "172.17.", "172.18.", "172.19.", "192.168.
 
 
 def client_ip():
-    """Traefik arkasında gerçek istemci IP'si X-Forwarded-For'un ilk değeridir."""
+    """Traefik arkasında gerçek istemci IP'si X-Forwarded-For'un SON değeridir.
+
+    İstek atan kişi başlığa sahte değer ekleyebilir; Traefik kendi gördüğü
+    gerçek istemciyi zincirin sonuna ekler. Bu yüzden ilk değil SON alınır —
+    aksi hâlde hız sınırı ve kaba kuvvet sayacı sahte IP ile atlatılabilirdi.
+    """
     xff = request.headers.get("X-Forwarded-For", "")
     if xff:
-        return xff.split(",")[0].strip()
+        parcalar = [p.strip() for p in xff.split(",") if p.strip()]
+        if parcalar:
+            return parcalar[-1]
     return request.remote_addr or "unknown"
 
 
@@ -173,9 +196,24 @@ def init_db():
     """)
 
     # --- seed admin user ---
+    # Varsayılan şifre KODA YAZILMAZ. İlk kurulumda ADMIN_PASSWORD ortam değişkeni
+    # okunur; tanımlı değilse güçlü rastgele bir şifre üretilir ve yalnızca
+    # instance/.ilk-yonetici-sifresi dosyasına (0600) yazılır.
     cur.execute("SELECT id FROM users WHERE username = ?", ("admin",))
     if not cur.fetchone():
-        hashed = bcrypt.hashpw("Onhas2024!".encode("utf-8"), bcrypt.gensalt())
+        ilk_sifre = (os.environ.get("ADMIN_PASSWORD") or "").strip()
+        if not ilk_sifre:
+            import secrets as _secrets
+            ilk_sifre = _secrets.token_urlsafe(18)
+            try:
+                _yol = os.path.join(os.path.dirname(DB_PATH), ".ilk-yonetici-sifresi")
+                with open(_yol, "w", encoding="utf-8") as _f:
+                    _f.write(ilk_sifre)
+                os.chmod(_yol, 0o600)
+                print(f"[init] Yönetici şifresi üretildi → {_yol} (bu dosyayı okuduktan sonra silin)")
+            except OSError as _e:
+                print(f"[init] Yönetici şifresi dosyaya yazılamadı: {_e}")
+        hashed = bcrypt.hashpw(ilk_sifre.encode("utf-8"), bcrypt.gensalt())
         cur.execute(
             "INSERT INTO users (username, password) VALUES (?, ?)",
             ("admin", hashed.decode("utf-8")),
@@ -273,18 +311,35 @@ login_manager.login_message_category = "warning"
 
 
 class User(UserMixin):
-    def __init__(self, user_id, username):
+    """Oturum kimliği şifre özetinin son 12 karakterini taşır.
+
+    Şifre değiştiğinde bu işaret değişir; eski çerez/oturumlar kendiliğinden
+    geçersiz olur (çalınmış remember çerezi şifre değişiminden sonra işlemez).
+    """
+
+    def __init__(self, user_id, username, pw_hash=""):
         self.id = user_id
         self.username = username
+        self._pwv = (pw_hash or "")[-12:]
+
+    def get_id(self):
+        return f"{self.id}:{self._pwv}"
 
 
 @login_manager.user_loader
 def load_user(user_id):
+    parca = str(user_id).split(":")
+    if not parca[0].isdigit():
+        return None
     db = get_db()
-    row = db.execute("SELECT id, username FROM users WHERE id = ?", (user_id,)).fetchone()
-    if row:
-        return User(row["id"], row["username"])
-    return None
+    row = db.execute(
+        "SELECT id, username, password FROM users WHERE id = ?", (int(parca[0]),)
+    ).fetchone()
+    if not row:
+        return None
+    if parca[1:] and parca[1] != (row["password"] or "")[-12:]:
+        return None   # şifre değişmiş → eski oturum geçersiz
+    return User(row["id"], row["username"], row["password"])
 
 
 # ---------------------------------------------------------------------------
@@ -331,6 +386,23 @@ def mail_gonder(konu, govde, yanit_adresi=None):
         return True
     except Exception as exc:  # ağ/kimlik hatası forma yansımasın, mesaj DB'de duruyor
         app.logger.warning("E-posta gönderilemedi: %s", exc)
+        return False
+
+
+GORSEL_UZANTILAR = {"png", "jpg", "jpeg", "gif", "webp"}
+
+
+def _gorsel_gecerli(stream, ext):
+    """Yüklenen görselin gerçekten görsel olduğunu doğrular (uzantıya güvenme)."""
+    if ext not in GORSEL_UZANTILAR:
+        return True
+    try:
+        from PIL import Image
+        stream.seek(0)
+        Image.open(stream).verify()
+        stream.seek(0)
+        return True
+    except Exception:
         return False
 
 
@@ -619,7 +691,7 @@ def admin_login():
         return redirect(url_for("admin_panel"))
 
     if request.method == "POST":
-        ip = request.remote_addr
+        ip = client_ip()
         
         # Brute-force kontrolü
         now = time.time()
@@ -640,22 +712,26 @@ def admin_login():
         if row and bcrypt.checkpw(
             password.encode("utf-8"), row["password"].encode("utf-8")
         ):
-            user = User(row["id"], row["username"])
+            user = User(row["id"], row["username"], row["password"])
             login_attempts.pop(ip, None)
             login_user(user, remember=request.form.get("remember"))
             flash("Başarıyla giriş yaptınız.", "success")
             
-            # Open redirect önlemi
-            next_page = request.args.get("next")
-            if next_page:
-                ref_url = urlparse(request.host_url)
-                test_url = urlparse(urljoin(request.host_url, next_page))
-                if test_url.netloc != ref_url.netloc:
-                    next_page = None  # harici siteye redirect'e izin verme
+            # Open redirect önlemi — yalnız site içi yollar kabul edilir.
+            # urlparse(urljoin(...)) denetimi "//evil.com" ve "/\\evil.com"
+            # varyantlarını kaçırdığı için sabit kural: "/" ile başlar, "//"
+            # ve ters bölü içermez.
+            next_page = request.args.get("next") or ""
+            if not (next_page.startswith("/") and not next_page.startswith("//") and "\\" not in next_page):
+                next_page = None
             
             return redirect(next_page or url_for("admin_panel"))
         else:
             login_attempts[ip].append(time.time())
+            # bellek şişmesini engelle: eski IP kayıtlarını ara sıra temizle
+            if len(login_attempts) > 2000:
+                for k in [k for k, v in login_attempts.items() if not v or now - v[-1] > BRUTE_FORCE_WINDOW]:
+                    login_attempts.pop(k, None)
             flash("Kullanıcı adı veya şifre hatalı.", "danger")
 
     return render_template(
@@ -782,9 +858,12 @@ def admin_projeler():
         if foto and foto.filename:
             if allowed_file(foto.filename):
                 ext = foto.filename.rsplit(".", 1)[1].lower()
-                ad = f"{uuid.uuid4().hex}.{ext}"
-                foto.save(os.path.join(app.config["UPLOAD_FOLDER"], ad))
-                kapak = url_for("static", filename=f"uploads/{ad}")
+                if not _gorsel_gecerli(foto.stream, ext):
+                    flash("Kapak görseli okunamadı (geçerli bir resim dosyası değil).", "warning")
+                else:
+                    ad = f"{uuid.uuid4().hex}.{ext}"
+                    foto.save(os.path.join(app.config["UPLOAD_FOLDER"], ad))
+                    kapak = url_for("static", filename=f"uploads/{ad}")
             else:
                 flash("Kapak görseli için geçersiz dosya türü.", "warning")
 
@@ -798,6 +877,9 @@ def admin_projeler():
         for dosya in request.files.getlist("galeri"):
             if dosya and dosya.filename and allowed_file(dosya.filename):
                 ext = dosya.filename.rsplit(".", 1)[1].lower()
+                if not _gorsel_gecerli(dosya.stream, ext):
+                    flash(f"{dosya.filename} resim olarak okunamadı, atlandı.", "warning")
+                    continue
                 ad = f"{uuid.uuid4().hex}.{ext}"
                 dosya.save(os.path.join(app.config["UPLOAD_FOLDER"], ad))
                 galeri.append(url_for("static", filename=f"uploads/{ad}"))
@@ -888,6 +970,11 @@ def admin_ayarlar():
             if key.startswith("setting_"):
                 setting_key = key.replace("setting_", "")
                 value = request.form.get(key, "")
+                # Bağlantı alanlarında yalnız http(s) kabul et (javascript: vb. engellenir)
+                if setting_key in ("instagram_url", "facebook_url", "youtube_url"):
+                    value = value.strip()
+                    if value and not value.startswith(("http://", "https://")):
+                        value = ""
                 db.execute(
                     """INSERT INTO settings (key, value) VALUES (?, ?)
                        ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
@@ -899,20 +986,30 @@ def admin_ayarlar():
         new_password_confirm = request.form.get("new_password_confirm", "").strip()
 
         if new_password:
-            if new_password != new_password_confirm:
-                flash("Şifreler eşleşmiyor.", "danger")
-            elif len(new_password) < 6:
-                flash("Şifre en az 6 karakter olmalıdır.", "danger")
+            mevcut_sifre = request.form.get("current_password", "").strip()
+            kendi = db.execute(
+                "SELECT password FROM users WHERE id = ?", (int(current_user.id),)
+            ).fetchone()
+            if not mevcut_sifre or not bcrypt.checkpw(
+                mevcut_sifre.encode("utf-8"), (kendi["password"] or "").encode("utf-8")
+            ):
+                flash("Mevcut şifreniz doğru değil.", "danger")
+            elif new_password != new_password_confirm:
+                flash("Yeni şifreler eşleşmiyor.", "danger")
+            elif len(new_password) < 12:
+                flash("Yeni şifre en az 12 karakter olmalıdır.", "danger")
             else:
                 hashed = bcrypt.hashpw(
                     new_password.encode("utf-8"), bcrypt.gensalt()
                 )
                 db.execute(
                     "UPDATE users SET password = ? WHERE id = ?",
-                    (hashed.decode("utf-8"), current_user.id),
+                    (hashed.decode("utf-8"), int(current_user.id)),
                 )
                 db.commit()
-                flash("Şifre başarıyla güncellendi.", "success")
+                logout_user()
+                flash("Şifre güncellendi. Yeni şifrenizle tekrar giriş yapın.", "success")
+                return redirect(url_for("admin_login"))
 
         db.commit()
         flash("Ayarlar güncellendi.", "success")
@@ -939,6 +1036,8 @@ def admin_upload():
 
     if file and allowed_file(file.filename):
         ext = file.filename.rsplit(".", 1)[1].lower()
+        if not _gorsel_gecerli(file.stream, ext):
+            return jsonify({"success": False, "message": "Dosya geçerli bir resim değil."}), 400
         unique_name = f"{uuid.uuid4().hex}.{ext}"
         filepath = os.path.join(app.config["UPLOAD_FOLDER"], unique_name)
         file.save(filepath)
@@ -1010,7 +1109,7 @@ def add_security_headers(response):
     """Her response'a güvenlik başlıkları ekle."""
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
-    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["X-XSS-Protection"] = "0"   # modern tarayıcılarda kullanımdan kalktı
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=(), payment=()"

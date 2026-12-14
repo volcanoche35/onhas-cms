@@ -194,6 +194,7 @@
                                         </button>
                                         <form method="POST" action="{{ url_for('admin_proje_sil', proje_id=proje.id) }}" 
                                               onsubmit="return confirm('Bu projeyi silmek istediğinize emin misiniz?')" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <button type="submit" class="btn-action btn-action-del" title="Sil">
                                                 <i class="bi bi-trash"></i>
                                             </button>
@@ -229,6 +230,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
                 </div>
                 <form method="POST" action="{{ url_for('admin_projeler') }}" enctype="multipart/form-data" class="modal-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="modal-body" style="padding: 24px;">
                         <input type="hidden" name="proje_id" id="projeId" value="">
                         <div class="row g-3">
@@ -345,7 +347,13 @@
                     document.getElementById('projeGaleri').value = '';
                     document.getElementById('projeAciklama').value = p.aciklama;
                     document.getElementById('projeOnecikar').checked = p.onecikar || false;
-                    document.getElementById('projeModalLabel').innerHTML = '<i class="bi bi-pencil me-2" style="color: var(--accent);"></i>Proje Düzenle: ' + p.baslik;
+                    var lbl = document.getElementById('projeModalLabel');
+                    lbl.textContent = '';
+                    var _ic = document.createElement('i');
+                    _ic.className = 'bi bi-pencil me-2';
+                    _ic.style.color = 'var(--accent)';
+                    lbl.appendChild(_ic);
+                    lbl.appendChild(document.createTextNode('Proje Düzenle: ' + (p.baslik || '')));
                     new bootstrap.Modal(document.getElementById('projeModal')).show();
                 })
                 .catch(err => {

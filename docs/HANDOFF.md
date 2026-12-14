@@ -122,3 +122,31 @@ Görseller `static/uploads` (mount) → yükleme anında canlı. Kod değişikli
 ## 13. E-posta
 Görünen ve form alıcısı: **info@onhas.com.tr** (müşteri teyit etti).
 SMTP bilgileri hâlâ eksik; form mesajları `messages` tablosunda birikiyor.
+
+---
+
+## 14. Güvenlik sıkılaştırması (2026-12-14)
+
+### Yapılanlar
+- **Sabit şifre koddan çıktı.** İlk kurulumda `ADMIN_PASSWORD` ortam değişkeni okunur; yoksa
+  rastgele şifre üretilip `instance/.ilk-yonetici-sifresi` (0600) dosyasına yazılır. Depoda şifre yok.
+- **`instance/onhas.db` git takibinden çıkarıldı** (+ .gitignore). Müşteri mesajları artık depoya girmiyor.
+  Not: eski commit'lerde duruyor; geçmişten silmek için `git filter-repo` + force-push gerekir.
+- **CSRF koruması** (Flask-WTF `CSRFProtect`) tüm POST formlarında; 8 form gizli token taşıyor.
+  HTTPS'te Referer zorunlu (`WTF_CSRF_SSL_STRICT`).
+- **Açık yönlendirme kapatıldı:** `next` yalnız `/...` (// ve \ yok) kabul ediyor.
+- **Oturum geçersizleştirme:** oturum kimliği şifre özetinin son 12 karakterini taşıyor →
+  şifre değişince eski çerezler düşer. Şifre değiştirmek mevcut şifreyi sorar, en az 12 karakter ister.
+- **IP sahteciliği:** `client_ip()` X-Forwarded-For'un SON değerini alır (Traefik'in eklediği gerçek IP).
+- **Görsel doğrulama:** yüklenen resimler Pillow `verify()` ile kontrol edilir (uzantıya güvenilmez).
+- **XSS:** admin modal başlığı `innerHTML` yerine DOM API; bağlantı alanlarında yalnız http(s).
+- **SECRET_KEY** üretimde zorunlu (yoksa uygulama açılmaz).
+- `.dockerignore`: `.secret_key`, `instance/`, `.env*`, `docs/`, `projeler*/` imaja girmiyor.
+- `X-XSS-Protection: 0`, `login_attempts` bellek temizliği.
+
+### Açık kalanlar (bilinçli)
+- CSP'de admin tarafında `'unsafe-inline'` ve CDN genişliği; CDN dosyalarına SRI eklenebilir.
+- `/yonetim/cikis` GET; POST+CSRF'ye çevrilebilir.
+- Harita (`harita_embed`) escape ediliyor → kullanılırsa iframe görünmez; güvenli render için
+  yalnız Google Maps embed URL'si saklanmalı.
+- Yedekleme: `instance/onhas.db` için günlük kopya cron'u yok (önerilir).

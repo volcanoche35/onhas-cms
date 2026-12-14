@@ -123,6 +123,7 @@
                 {% endwith %}
 
                 <form class="contact-form" method="POST" action="{{ url_for('iletisim') }}#mesaj">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="ts" value="{{ now.timestamp()|int }}">
                     <div class="hp-field" aria-hidden="true">
                         <label for="website">Web</label>
