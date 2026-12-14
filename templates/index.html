@@ -201,5 +201,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script type="module" nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/hero-logo.js') }}"></script>
+<script type="module" nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/hero-logo.js', v=asset_v) }}"></script>
 {% endblock %}

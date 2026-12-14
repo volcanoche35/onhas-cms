@@ -561,6 +561,25 @@ def _guard():
     return None
 
 
+def _asset_surumu():
+    """CSS/JS için önbellek kırıcı sürüm: ilgili dosyaların en son değişim zamanı."""
+    try:
+        import os as _os
+        kok = app.static_folder or "static"
+        deger = 0
+        for rel in ("css/style.css", "js/main.js", "js/hero-logo.js"):
+            try:
+                deger = max(deger, int(_os.path.getmtime(_os.path.join(kok, rel))))
+            except OSError:
+                pass
+        return str(deger or "1")
+    except Exception:
+        return "1"
+
+
+ASSET_V = _asset_surumu()
+
+
 @app.context_processor
 def inject_site():
     """Tüm template'lere 'site' değişkenini enjekte et."""
@@ -586,6 +605,7 @@ def inject_site():
     return {
         "site": DynamicSite(),
         "now": datetime.now(),
+        "asset_v": ASSET_V,
         "url_href": url_href,
         "csp_nonce": getattr(g, "csp_nonce", ""),
         "harita_url": harita_url,
