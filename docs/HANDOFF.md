@@ -204,3 +204,16 @@ Tek standart: **indigo `#2F2483` + kırmızı `#B50D09` (açık zemin) / ivory `
 - **Hero (three.js):** zaten `#2f2483` / `#b50d09`; renk kalibrasyonu §17'de.
 - **Kalan (bilinçli):** `onhas-wordmark-ivory.svg` (tamamen ivory) ve `onhas-wordmark-red.svg` (tamamen kırmızı) hiçbir şablonda kullanılmıyor; `onhas-logo.png`, `onhas-wordmark.png`, `onhas-logo-light.png` da kullanılmıyor (yedek varyantlar). Açık tema kapalı olduğu için `*-on-light` / `ph-ink-dark` görselleri indirilse de hiç görünmüyor (ileride açık tema gerekirse hazır).
 - **Müşteri PDF'i:** logonun renk referansı olarak PDF istendi ama dosya sunucuya ulaşmadı; standart mevcut SVG'lerin hex'leri (`#2F2483` / `#B50D09` / `#F5EFE6`) baz alınarak uygulandı. PDF gelirse renkler birebir karşılaştırılmalı.
+
+## 19. Tek renk standardı — PDF doğrulaması (2026-12-14)
+
+Müşteri logonun orijinal PDF'ini repoya koydu: `onhas logo.pdf` (824.84 × 386.51 pt, CorelDRAW, 1 sayfa, 8 dolgu yolu, CMYK).
+
+- **PDF ile SVG birebir:** `onhas-logo.svg` ile PDF rasteri IoU = **0.991**; renkler PDF'ten ölçüldü: **indigo `#2F2483`, kırmızı `#B50D09`** (tagline yolu `#B30D09`, 2/255 fark — ihmal). Yani mevcut hex'ler doğru standart.
+- **Palet tek standarda indirildi (CSS):** Sanzo Wada'dan gelen ek renkler kaldırıldı →
+  - `--accent-hover` `#CC1236` → `#C4100B` (marka kırmızısının açığı)
+  - `--accent-soft` `#EEB480` (altın) → `#F5EFE6` (ivory) — 39 kullanım (hero başlık vurgusu, ikonlar, ince çizgiler, etiketler)
+  - `--text-secondary` `#B5B1D8` → `rgba(245,239,230,0.72)`; `--text-muted` `#7B789C` → `rgba(245,239,230,0.46)`; `--soft-rgb` → `245,239,230`
+  - Palet artık: **#051230 (zemin) + tonları, #2F2483, #B50D09, #F5EFE6**. Üçüncü taraf renkleri (WhatsApp yeşili, Instagram gradyanı) bilinçli korundu.
+- **Hero (three.js) PDF rengine kalibre:** açık ışık (beyaz/ivory), `metalness 0`, `roughness 0.95`, emissive `0.37`/`0.5`, ızgara & tel kafes & tarama ışığı ivory. Ölçüm (canlı): mavi median (49,40,127) ≈ (47,36,131); kırmızı (183,24,22) ≈ (181,13,9).
+- **Kalan bilinçli istisnalar:** admin paneli (Bootstrap gri/mavi/yeşil/kırmızı durum renkleri) ve iletişim sayfasındaki WhatsApp/Instagram marka renkleri.

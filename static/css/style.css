@@ -1,12 +1,13 @@
 /* ============================================================
    ONHAS YAPI CMS — Özel CSS
-   Tema: Endüstriyel Koyu + Altın Vurgu (+ Light Mode)
+   Tema: Endüstriyel Koyu — TEK STANDART: logo renkleri (PDF: onhas logo.pdf)
+   İndigo #2F2483 · Kırmızı #B50D09 · Ivory #F5EFE6 · Lacivert zemin #051230
    ============================================================ */
 
 /* === CSS Değişkenleri ===
-   Palet kaynağı: Sanzo Wada, "A Dictionary of Color Combinations" (1933) — kombinasyon #232
-   Deep Indigo #051230 · Carmine #CC1236 · Pinkish Cinnamon #EEB480
-   Marka sabitleri: logo indigо #2F2483, logo kırmızısı #B50D09
+   STANDART (kaynak: onhas logo.pdf): indigo #2F2483, kırmızı #B50D09, ivory #F5EFE6.
+   Zemin/koyuluk tonları lacivertin (#051230) tonlarıdır; metin hiyerarşisi ivory'nin
+   saydamlıklarından türetilir. Palete başka renk (altın, pembe, mor vb.) EKLENMEZ.
    ============================================================ */
 :root {
     /* --- Zemin katmanları --- */
@@ -20,16 +21,16 @@
     /* --- Marka renkleri --- */
     --brand-indigo: #2F2483;  /* logo */
     --accent: #B50D09;        /* logo kırmızısı — dolu butonlar, rozetler */
-    --accent-hover: #CC1236;  /* Carmine (Wada) */
-    --accent-soft: #EEB480;   /* Pinkish Cinnamon (Wada) — vurgu metni, ince çizgi */
+    --accent-hover: #C4100B;  /* marka kırmızısının açığı (hover) */
+    --accent-soft: #F5EFE6;   /* ivory — vurgu metni, ince çizgi, ikon */
     --on-accent: #F5EFE6;     /* kırmızı zemin üzerindeki metin */
     --accent-rgb: 181, 13, 9;
-    --soft-rgb: 238, 180, 128;
+    --soft-rgb: 245, 239, 230;
     --line-rgb: 245, 239, 230;
     /* --- Metin --- */
     --text-primary: #F5EFE6;
-    --text-secondary: #B5B1D8; /* Grayish Lavender (Wada) */
-    --text-muted: #7B789C;
+    --text-secondary: rgba(245, 239, 230, 0.72);
+    --text-muted: rgba(245, 239, 230, 0.46);
     --border-color: rgba(var(--line-rgb), 0.12);
     --card-bg: rgba(var(--line-rgb), 0.045);
     --card-bg-hover: rgba(var(--line-rgb), 0.075);
@@ -55,7 +56,7 @@ body[data-theme="light"] {
     --muted-bg: rgba(239, 232, 220, 0.95);
     --accent: #B50D09;
     --accent-hover: #8F0A07;
-    --accent-soft: #8C4A1E;
+    --accent-soft: #B50D09;
     --on-accent: #F5EFE6;
     --accent-rgb: 181, 13, 9;
     --soft-rgb: 140, 74, 30;
@@ -78,7 +79,7 @@ body[data-theme="light"] {
     --surface: #EFE8DC;
     --accent: #B50D09;
     --accent-hover: #8F0A07;
-    --accent-soft: #8C4A1E;
+    --accent-soft: #B50D09;
     --on-accent: #F5EFE6;
     --text-primary: #051230;
     --text-secondary: #454563;
@@ -1163,7 +1164,7 @@ body {
 }
 
 .login-card .form-label {
-    color: #B5B1D8;
+    color: rgba(245, 239, 230, 0.72);
     font-weight: 500;
     font-size: 0.85rem;
     margin-bottom: 6px;
