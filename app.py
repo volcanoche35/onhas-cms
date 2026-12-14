@@ -84,6 +84,34 @@ PRIVATE_PREFIXES = ("10.", "172.16.", "172.17.", "172.18.", "172.19.", "192.168.
                     "127.", "::1", "fc", "fd")
 
 
+IZINLI_AYARLAR = {
+    "site_title", "site_description", "email", "telefon", "whatsapp",
+    "instagram_url", "instagram_kullanici", "facebook_url", "youtube_url",
+    "adres", "harita_embed", "calisma_saatleri",
+}
+
+IZINLI_HARITA_HOST = ("www.google.com", "google.com", "maps.google.com", "www.google.com.tr")
+
+
+def _harita_url(deger):
+    """`harita_embed` alanından güvenli harita adresini çıkarır.
+
+    Admin iframe kodunu yapıştırır; biz yalnız `src` adresini alır ve
+    Google Maps host'ları dışındakileri reddederiz. Şablonda kendi
+    iframe'imizi kurarız — böylece ham HTML hiçbir zaman sayfaya basılmaz.
+    """
+    if not deger:
+        return ''
+    m = re.search(r'src=["\']([^"\']+)["\']', deger)
+    adres = m.group(1) if m else deger.strip()
+    if adres.startswith("//"):
+        adres = "https:" + adres
+    parca = urlparse(adres)
+    if parca.scheme != "https" or (parca.hostname or "") not in IZINLI_HARITA_HOST:
+        return ''
+    return adres
+
+
 def client_ip():
     """Traefik arkasında gerçek istemci IP'si X-Forwarded-For'un SON değeridir.
 
@@ -456,6 +484,9 @@ class SiteNamespace:
 
 @app.before_request
 def _guard():
+    # Her istek için tek kullanımlık CSP nonce'u üret (inline script'ler bunu taşır)
+    g.csp_nonce = secrets.token_urlsafe(16)
+
     # Statik dosyalar sayılmaz
     if request.path.startswith("/static/"):
         return None
@@ -507,7 +538,16 @@ def inject_site():
         def __getattr__(self, name):
             return attrs.get(name)
     
-    return {"site": DynamicSite(), "now": datetime.now(), "url_href": url_href}
+    # Harita: admin ham iframe yapıştırsa bile yalnız Google Maps embed URL'si kabul edilir
+    harita_url = _harita_url(attrs.get("harita_embed"))
+
+    return {
+        "site": DynamicSite(),
+        "now": datetime.now(),
+        "url_href": url_href,
+        "csp_nonce": getattr(g, "csp_nonce", ""),
+        "harita_url": harita_url,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -969,6 +1009,8 @@ def admin_ayarlar():
         for key in request.form:
             if key.startswith("setting_"):
                 setting_key = key.replace("setting_", "")
+                if setting_key not in IZINLI_AYARLAR:
+                    continue   # beyaz liste dışındaki anahtar yazılmaz
                 value = request.form.get(key, "")
                 # Bağlantı alanlarında yalnız http(s) kabul et (javascript: vb. engellenir)
                 if setting_key in ("instagram_url", "facebook_url", "youtube_url"):
@@ -1121,7 +1163,7 @@ def add_security_headers(response):
     if request.path.startswith("/yonetim"):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            f"script-src 'self' 'nonce-{getattr(g, 'csp_nonce', '')}' https://cdn.jsdelivr.net; "
             "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
             "img-src 'self' data: https:; "
             "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; "
@@ -1134,7 +1176,7 @@ def add_security_headers(response):
     else:
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' https://cdn.jsdelivr.net; "
+            f"script-src 'self' 'nonce-{getattr(g, 'csp_nonce', '')}' https://cdn.jsdelivr.net; "
             "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
             "img-src 'self' data: https:; "
             "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; "

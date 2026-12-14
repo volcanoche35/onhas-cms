@@ -9,8 +9,15 @@ RUN pip install --no-cache-dir -r requirements.txt gunicorn
 # Copy app
 COPY . .
 
-# Create uploads directory
-RUN mkdir -p static/uploads
+# Kök olmayan kullanıcı (konteyner ele geçirilse bile yetkisi sınırlı kalır)
+RUN addgroup -g 1001 -S app && adduser -S -u 1001 -G app app \
+    && mkdir -p static/uploads instance \
+    && chown -R app:app /app
+
+# gunicorn kontrol soketi HOME altına yazılır; /root yazılabilir değil
+ENV HOME=/app
+
+USER app
 
 # Default port
 EXPOSE 5000

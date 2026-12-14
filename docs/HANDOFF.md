@@ -54,7 +54,7 @@ Ek: tam konuşma için `docs/SOHBET-vscode-onhas.md`.
 | Brute-force kilidi | `app.py` → `admin_login()` | 5 hatalı deneme/60 sn; başarılı girişte sayaç sıfırlanır |
 | Güvenlik başlıkları | `after_request` | CSP, HSTS (1 yıl), X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, COOP |
 | Yükleme kısıtı | `ALLOWED_EXTENSIONS` | svg kaldırıldı (same-origin serviste stored XSS riski), 16 MB sınır |
-| Oturum çerezi | `app.config` | Secure + HttpOnly + SameSite=Lax; `SECRET_KEY` kalıcı (`.secret_key`, gitignore) |
+| Oturum çerezi | `app.config` | Secure + HttpOnly + SameSite=Lax; `SECRET_KEY` kalıcı: değer `.secret_key` dosyasında saklanır, konteynere `-e SECRET_KEY=$(cat .secret_key)` ile geçirilir (uygulama dosyayı doğrudan okumaz; env yoksa üretimde açılmaz) |
 
 ⚠️ **Yapılmayan / müşteriye kalan:** admin parolası hâlâ koddaki seed değeri → `/yonetim/panel/ayarlar`'dan değiştirilmeli. Görünür telefon numarası herkese açıktır; tam gizlilik isteniyorsa iletişim formu + captcha/honeypot gerekir (form henüz yok).
 
@@ -150,3 +150,24 @@ SMTP bilgileri hâlâ eksik; form mesajları `messages` tablosunda birikiyor.
 - Harita (`harita_embed`) escape ediliyor → kullanılırsa iframe görünmez; güvenli render için
   yalnız Google Maps embed URL'si saklanmalı.
 - Yedekleme: `instance/onhas.db` için günlük kopya cron'u yok (önerilir).
+
+---
+
+## 15. Sertleştirme turu 2 (2026-12-14)
+
+- **SRI (Subresource Integrity):** Bootstrap CSS/JS ve Bootstrap Icons CDN'den alınıyor ama
+  `integrity="sha384-..."` + `crossorigin="anonymous"` ile sabitlendi; CDN'deki dosya değişirse
+  tarayıcı yüklemez. Google Fonts dinamik CSS döndürdüğü için SRI konamaz (kabul edilen istisna).
+- **CSP nonce:** inline `<script>` blokları artık her istekte üretilen tek kullanımlık
+  `nonce="{{ csp_nonce }}"` taşıyor; `script-src` hem public hem admin tarafında `'unsafe-inline'`
+  olmadan çalışıyor. `style-src` hâlâ `'unsafe-inline'` (156 satır içi `style=` özniteliği var;
+  büyük refactor, düşük risk).
+- **Konteyner kök değil:** Dockerfile `USER app` (uid 1001), `HOME=/app`. Host'ta `instance/` ve
+  `static/uploads/` 1001:1001 sahipliğinde olmalı (chown yapıldı, yedek: `/root/backups/`).
+- **Ayar beyaz listesi:** `admin_ayarlar` yalnız `IZINLI_AYARLAR` anahtarlarını yazar.
+- **Harita güvenli:** `harita_embed` alanına ham iframe yapıştırılsa bile yalnız Google Maps
+  `src` adresi çıkarılıp bizim iframe'imiz kurulur (`harita_url`), host doğrulanır.
+- Doğrulama: canlıda CSP başlığındaki nonce = HTML'deki nonce; CDP ile 0 CSP/SRI ihlali;
+  Bootstrap ve ikon fontu gerçekten yüklendi.
+- **Kalan:** git geçmişinde eski DB (force-push onayı bekliyor), günlük yedek cron'u,
+  `/yonetim/cikis` GET→POST.
