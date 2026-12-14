@@ -53,18 +53,18 @@ function baslat() {
   if (fallback) fallback.hidden = true;
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(0, 0.35, 14.6);
 
   // --- Işıklar ---
-  scene.add(new THREE.AmbientLight(0xa6b4ff, 0.6));
-  const key = new THREE.DirectionalLight(0xffffff, 2.7); key.position.set(6, 9, 12); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffb066, 2.2); rim.position.set(-9, -3, 6); scene.add(rim);
-  const gold = new THREE.PointLight(0xffb347, 0, 26, 2); gold.position.set(-8, 2.4, 4.4); scene.add(gold);
+  scene.add(new THREE.AmbientLight(0xa8b6ff, 0.95));
+  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(6, 9, 12); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffc48a, 0.7); rim.position.set(-9, -3, 6); scene.add(rim);
+  const gold = new THREE.PointLight(0xffc06a, 0, 26, 2); gold.position.set(-8, 2.4, 4.4); scene.add(gold);
 
   // --- Izgara (teknik resim hissi) ---
   const izgara = new THREE.GridHelper(46, 46, 0x3d54a8, 0x1b2a5e);
@@ -104,11 +104,11 @@ function baslat() {
 
     const kirmizi = (PATHS[idx] && PATHS[idx].f.toUpperCase() === '#B50D09');
     const mat = new THREE.MeshStandardMaterial({
-      color: kirmizi ? 0xd8221a : 0x473ac0,
-      emissive: kirmizi ? 0x8f0a07 : 0x2f2483,
-      emissiveIntensity: kirmizi ? 0.6 : 0.5,
-      metalness: kirmizi ? 0.12 : 0.08,
-      roughness: kirmizi ? 0.34 : 0.38,
+      color: kirmizi ? 0xb50d09 : 0x2f2483,
+      emissive: kirmizi ? 0xb50d09 : 0x2f2483,
+      emissiveIntensity: kirmizi ? 0.32 : 0.18,
+      metalness: kirmizi ? 0.04 : 0.04,
+      roughness: kirmizi ? 0.5 : 0.5,
       transparent: true,
       opacity: 0
     });
@@ -180,7 +180,7 @@ function baslat() {
 
     // Altın ışık süpürmesi (sergileme sırasında)
     const hold = kis((t - 4.6) / 0.8) * (1 - kis((t - (HOLD_END - 0.3)) / 0.8));
-    gold.intensity = 2.6 * hold;
+    gold.intensity = 1.4 * hold;
     gold.position.x = -7 + 14 * ((((t - 4.6) / 4.4) % 1) + 1) % 1;
 
     // Yumuşak süzülme + salınım
@@ -189,7 +189,7 @@ function baslat() {
     logo.rotation.x = Math.sin(t * 0.4) * 0.035 * sallan;
     logo.position.y = Math.sin(t * 0.9) * 0.045 * sallan;
     // Şevronların kırmızı parıltısı
-    const nabiz = 0.6 + 0.28 * Math.sin(t * 2.2) * hold;
+    const nabiz = 0.22 + 0.1 * Math.sin(t * 2.2) * hold;
     for (const p of parcalar) if (p.mat.emissive.r > 0.3) p.mat.emissiveIntensity = nabiz;
   }
 

@@ -190,5 +190,6 @@ Ana sayfa hero'sundaki 4 parçalı SVG slayt galerisi kaldırıldı; yerine logo
 - Döngü 12 sn: 0-0.7 ızgara → 0.7-4.6 sırayla (soldan sağa) parçalar tel kafes→katı olarak uçar/kilitlenir → 4.6-9.4 sergileme (salınım + altın ışık süpürmesi) → 9.4-11.4 çözülme → baştan.
 - `prefers-reduced-motion: reduce` → tek statik kare; WebGL yoksa `heroLogoFallback` (hero-vinc.svg) görünür; IntersectionObserver + `document.hidden` ile görünmezken durur.
 - İşaretçi (pointer) paralaksı camera'da; tema sabit koyu (`data-theme="dark"`).
+- **Renk kalibrasyonu:** `toneMapping = NoToneMapping` (ACES filmic maviyi pastelleştiriyordu), ışıklar ambient `0xa8b6ff` 0.95 / key 1.9 / rim `0xffc48a` 0.7, `metalness 0.04`, `roughness 0.5`, emissive 0.18 (indigo) / 0.32 (kırmızı). Ölçülen median: mavi (52,43,129) ≈ marka `#2F2483` (47,36,131); kırmızı (169,28,26) ≈ marka `#B50D09` (181,13,9).
 - `app.py`: `/static/` altındaki metin tabanlı dosyalar için **gzip** eklendi (`static_sikistir`) — three.js 691 KB → 171 KB. Cache-Control hâlâ no-cache (ETag ile 304).
 - Ölçümler (canlı, headless Chrome): canvas 544×470, 7. saniye parlak piksel ~7.2k, JS/CSP hatası 0, yatay taşma yok; mobil 390px'te canvas 364×310 aynı kadraj.
