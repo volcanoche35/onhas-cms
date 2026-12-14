@@ -1,5 +1,5 @@
 /**
- * Onhas Yapı CMS — Ana JavaScript
+ * Onhas İnşaat CMS — Ana JavaScript
  * CSP uyumlu (harici dosya, inline yok)
  */
 

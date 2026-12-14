@@ -217,3 +217,9 @@ Müşteri logonun orijinal PDF'ini repoya koydu: `onhas logo.pdf` (824.84 × 386
   - Palet artık: **#051230 (zemin) + tonları, #2F2483, #B50D09, #F5EFE6**. Üçüncü taraf renkleri (WhatsApp yeşili, Instagram gradyanı) bilinçli korundu.
 - **Hero (three.js) PDF rengine kalibre:** açık ışık (beyaz/ivory), `metalness 0`, `roughness 0.95`, emissive `0.37`/`0.5`, ızgara & tel kafes & tarama ışığı ivory. Ölçüm (canlı): mavi median (49,40,127) ≈ (47,36,131); kırmızı (183,24,22) ≈ (181,13,9).
 - **Kalan bilinçli istisnalar:** admin paneli (Bootstrap gri/mavi/yeşil/kırmızı durum renkleri) ve iletişim sayfasındaki WhatsApp/Instagram marka renkleri.
+
+## 20. Marka adı kararı: **Onhas İnşaat** (2026-12-14)
+
+Volkan kararı: site adı "Onhas Yapı" → **"Onhas İnşaat"** (logo PDF'indeki tagline ile uyumlu: ONHAS İNŞAAT).
+17 dosyada (tüm şablonlar, admin başlıkları, `app.py` sabitleri, JS başlıkları) + DB'de 6 kayıt (`settings.site_title`, `site_description`; `contents.hero_title`, `about_text`, `footer_text`, `hakkimizda_ozet`) güncellendi. Türkçe ek uyumu: `Onhas Yapı'yı` → `Onhas İnşaat'ı`. "ticari yapı" gibi cins isimler dokunulmadı.
+Deploy sonrası canlı: `<title>Onhas İnşaat — Güvenle İnşa Ediyoruz</title>`, JSON-LD `"name": "Onhas İnşaat"`. DB yedeği: `/root/backups/onhas-marka-oncesi-20261214-225238.db`. `og:site_name`, admin `<title>`'ları da güncel.

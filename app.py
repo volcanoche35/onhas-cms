@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Onhas Yapı CMS — Flask + SQLite + Admin Panel
+Onhas İnşaat CMS — Flask + SQLite + Admin Panel
 """
 import json
 import os
@@ -257,7 +257,7 @@ def init_db():
         "hero_aciklama":        "Modern inşaat teknikleri ve kaliteli malzemelerle hayallerinizdeki yapıları gerçeğe dönüştürüyoruz.",
         # Hakkımızda
         "hakkimizda_baslik":    "Güvenle İnşa Ediyoruz",
-        "hakkimizda_ozet":      "Onhas Yapı olarak İzmir Güzelbahçe merkezli faaliyetlerimizle konut, ticari yapı ve endüstriyel projelerde kalite ve güveni ön planda tutuyoruz.",
+        "hakkimizda_ozet":      "Onhas İnşaat olarak İzmir Güzelbahçe merkezli faaliyetlerimizle konut, ticari yapı ve endüstriyel projelerde kalite ve güveni ön planda tutuyoruz.",
         "hakkimizda_metin":     "Modern inşaat teknikleri, deneyimli ekibimiz ve kaliteli malzeme anlayışımızla her projede müşteri memnuniyetini en üst seviyede tutuyoruz.",
         "misyon_baslik":        "Misyonumuz",
         "misyon_metin":         "Her projede güvenilir, dayanıklı ve estetik yapılar üretmek.",
@@ -274,8 +274,8 @@ def init_db():
 
     # --- seed settings ---
     default_settings = {
-        "site_title":       "Onhas Yapı",
-        "site_description": "Onhas Yapı — Güzelbahçe ve İzmir'de inşaat",
+        "site_title":       "Onhas İnşaat",
+        "site_description": "Onhas İnşaat — Güzelbahçe ve İzmir'de inşaat",
         "email":            "info@onhas.com.tr",
     }
     for key, value in default_settings.items():
@@ -739,7 +739,7 @@ def iletisim():
         mesaj_id = db.execute("SELECT last_insert_rowid() AS i").fetchone()["i"]
 
         govde = (
-            f"Onhas Yapı — web sitesi iletişim formu\n\n"
+            f"Onhas İnşaat — web sitesi iletişim formu\n\n"
             f"Ad Soyad : {ad}\nTelefon  : {telefon}\nE-posta  : {eposta or '-'}\n"
             f"IP       : {client_ip()}\nTarih    : {datetime.now():%d.%m.%Y %H:%M}\n\n"
             f"Mesaj:\n{mesaj}\n"
@@ -1211,7 +1211,7 @@ AI_BOTS = (
 
 @app.route("/robots.txt")
 def robots_txt():
-    lines = ["# Onhas Yapı — yapay zekâ kazıyıcılarına kapalı", ""]
+    lines = ["# Onhas İnşaat — yapay zekâ kazıyıcılarına kapalı", ""]
     for bot in AI_BOTS:
         lines += [f"User-agent: {bot}", "Disallow: /", ""]
     lines += [

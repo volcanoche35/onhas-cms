@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Onhas Yapı — Hero: üç boyutlu logo inşası (Three.js).
+ * Onhas İnşaat — Hero: üç boyutlu logo inşası (Three.js).
  *
  * Logo SVG'sinin 7 parçası (O, N, H, A, S + 2 kırmızı şevron) ekstrüde edilerek
  * "sıfırdan tasarlanıyor" gibi sırayla monte edilir, kısa süre sergilenir ve
