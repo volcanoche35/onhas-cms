@@ -169,5 +169,14 @@ SMTP bilgileri hâlâ eksik; form mesajları `messages` tablosunda birikiyor.
   `src` adresi çıkarılıp bizim iframe'imiz kurulur (`harita_url`), host doğrulanır.
 - Doğrulama: canlıda CSP başlığındaki nonce = HTML'deki nonce; CDP ile 0 CSP/SRI ihlali;
   Bootstrap ve ikon fontu gerçekten yüklendi.
-- **Kalan:** git geçmişinde eski DB (force-push onayı bekliyor), günlük yedek cron'u,
-  `/yonetim/cikis` GET→POST.
+- **Kalan:** yok. Git geçmişi `git filter-repo` ile temizlendi (force-push yapıldı).
+
+---
+
+## 16. Kapanış (2026-12-14)
+
+- `/yonetim/cikis` artık **POST + CSRF** (GET 405). Sidebar'daki bağlantı form butonuna döndü; görünüm aynı.
+- Git geçmişinden `instance/` tamamen çıkarıldı (`git filter-repo --path instance/ --invert-paths`,
+  force-push). Repo yedeği: `/root/backups/onhas-repo-yedek-*.git`. Commit hash'leri değişti.
+- Tek seferlik DB yedeği: `/root/backups/onhas-son-*.db` (otomatik yedek cron'u bilinçli olarak yok).
+- `instance/` ve `static/uploads/` sahipliği 1001:1001 (konteyner `USER app`).

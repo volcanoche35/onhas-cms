@@ -38,8 +38,8 @@
         .sidebar-nav .nav-link:hover { background: rgba(var(--soft-rgb),0.1); color: var(--accent); }
         .sidebar-nav .nav-link.active { background: rgba(var(--soft-rgb),0.15); color: var(--accent); font-weight: 600; }
         .sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,0.06); }
-        .sidebar-footer a { color: #dc3545; text-decoration: none; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; }
-        .sidebar-footer a:hover { background: rgba(220,53,69,0.1); }
+        .sidebar-footer a, .sidebar-footer form button { background: none; border: 0; cursor: pointer; width: 100%; font-family: inherit; text-align: left; color: #dc3545; text-decoration: none; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; }
+        .sidebar-footer a:hover, .sidebar-footer form button:hover { background: rgba(220,53,69,0.1); }
         .sidebar-footer .btn-site { color: var(--accent); }
         .sidebar-footer .btn-site:hover { background: rgba(var(--soft-rgb),0.1); }
         .admin-main { margin-left: 260px; flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
@@ -111,7 +111,10 @@
             </nav>
             <div class="sidebar-footer">
                 <a href="{{ url_for('index') }}" target="_blank" class="btn-site"><i class="bi bi-box-arrow-up-right"></i> Siteyi Gör</a>
-                <a href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</a>
+                <form method="post" action="{{ url_for('admin_logout') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</button>
+                </form>
             </div>
         </aside>
 

@@ -780,7 +780,7 @@ def admin_login():
     )
 
 
-@app.route("/yonetim/cikis")
+@app.route("/yonetim/cikis", methods=["POST"])
 @login_required
 def admin_logout():
     logout_user()
