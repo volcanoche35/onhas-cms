@@ -275,18 +275,13 @@
                         <button type="submit" class="btn-save-settings">
                             <i class="bi bi-check-lg me-2"></i>Ayarları Kaydet
                         </button>
+                        <button type="submit" formaction="{{ url_for('admin_smtp_test') }}" class="btn btn-outline-secondary ms-2" style="border-radius: 10px; padding: 9px 18px;">
+                            <i class="bi bi-send me-2"></i>Kaydet ve test maili gönder
+                        </button>
                     </div>
                 </form>
             </div>
 
-            <!-- SMTP testi (ayrı form; ana ayar formunun içine iç içe konamaz) -->
-            <form method="POST" action="{{ url_for('admin_smtp_test') }}" class="text-end mt-3">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-send me-1"></i>Test maili gönder
-                </button>
-                <span class="text-muted ms-2" style="font-size: .78rem;">Kaydettikten sonra deneyin; mail <code>{{ site.smtp_to or site.email or 'info@onhas.com.tr' }}</code> adresine gider.</span>
-            </form>
         </main>
     </div>
 

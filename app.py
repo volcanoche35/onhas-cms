@@ -1025,6 +1025,9 @@ def admin_proje_sil(proje_id):
 @app.route("/yonetim/panel/smtp-test", methods=["POST"])
 @login_required
 def admin_smtp_test():
+    # Kullanıcı "Kaydet ve test et"e bastıysa formdaki (henüz kaydedilmemiş) ayarlar da işlenir
+    if any(k.startswith("setting_") for k in request.form):
+        _kaydet_ayarlar(get_db())
     ok, hata = mail_gonder_detay(
         "[Onhas] SMTP testi",
         "Bu mesaj yönetim panelindeki 'Test maili gönder' düğmesiyle gönderildi.\n"
@@ -1056,37 +1059,52 @@ def admin_mesajlar():
                            get_setting=get_setting)
 
 
+def _kaydet_ayarlar(db):
+    """Ayarlar formundaki `setting_*` alanlarını doğrulayıp kaydeder."""
+    for key in request.form:
+        if not key.startswith("setting_"):
+            continue
+        sk = key.replace("setting_", "", 1)
+        if sk not in IZINLI_AYARLAR:
+            continue   # beyaz liste dışındaki anahtar yazılmaz
+        value = request.form.get(key, "")
+        # SMTP şifresi: alan boş bırakıldıysa mevcut şifre korunur
+        if sk == "smtp_pass" and not value.strip():
+            continue
+        if sk == "smtp_host":
+            value = value.strip()
+            for onek in ("smtp://", "smtps://", "http://", "https://"):
+                if value.startswith(onek):
+                    value = value[len(onek):]
+            value = value.strip("/").strip()
+            if value and ("@" in value or " " in value or "." not in value):
+                flash("SMTP sunucusu bir alan adı olmalı (ör. smtp.purelymail.com) — e-posta adresi değil. Kaydedilmedi.", "warning")
+                continue
+        elif sk in ("smtp_user", "smtp_from", "smtp_to"):
+            value = value.strip()
+            if value and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
+                etiket = {"smtp_user": "Kullanıcı", "smtp_from": "Gönderen", "smtp_to": "Alıcı"}[sk]
+                flash(f"{etiket} tam bir e-posta adresi olmalı (ör. info@onhas.com.tr) — kaydedilmedi.", "warning")
+                continue
+        elif sk in ("instagram_url", "facebook_url", "youtube_url"):
+            value = value.strip()
+            if value and not value.startswith(("http://", "https://")):
+                value = ""
+        db.execute(
+            """INSERT INTO settings (key, value) VALUES (?, ?)
+               ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
+            (sk, value),
+        )
+    db.commit()
+
+
 @app.route("/yonetim/panel/ayarlar", methods=["GET", "POST"])
 @login_required
 def admin_ayarlar():
     db = get_db()
 
     if request.method == "POST":
-        # Update site settings
-        for key in request.form:
-            if key.startswith("setting_"):
-                setting_key = key.replace("setting_", "")
-                if setting_key not in IZINLI_AYARLAR:
-                    continue   # beyaz liste dışındaki anahtar yazılmaz
-                value = request.form.get(key, "")
-                # SMTP şifresi: alan boş bırakıldıysa mevcut şifre korunur
-                if setting_key == "smtp_pass" and not value.strip():
-                    continue
-                if setting_key in ("smtp_host", "smtp_user", "smtp_from", "smtp_to"):
-                    value = value.strip()
-                    if value and "@" not in value:
-                        flash(f"{setting_key.replace('smtp_', '').capitalize()} e-posta biçiminde olmalı (ör. info@onhas.com.tr) — kaydedilmedi.", "warning")
-                        continue
-                # Bağlantı alanlarında yalnız http(s) kabul et (javascript: vb. engellenir)
-                if setting_key in ("instagram_url", "facebook_url", "youtube_url"):
-                    value = value.strip()
-                    if value and not value.startswith(("http://", "https://")):
-                        value = ""
-                db.execute(
-                    """INSERT INTO settings (key, value) VALUES (?, ?)
-                       ON CONFLICT(key) DO UPDATE SET value=excluded.value""",
-                    (setting_key, value),
-                )
+        _kaydet_ayarlar(db)
 
         # Change password
         new_password = request.form.get("new_password", "").strip()
