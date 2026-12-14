@@ -441,6 +441,13 @@ def mail_gonder_detay(konu, govde, yanit_adresi=None):
                 sunucu.login(user, sifre)
                 sunucu.send_message(msg)
         return True, ""
+    except smtplib.SMTPAuthenticationError as exc:
+        app.logger.warning("SMTP kimlik doğrulama hatası: %s", exc)
+        return False, (
+            "Kimlik doğrulama başarısız (535): kullanıcı adı/şifre bu sunucuya ait değil. "
+            "Purelymail için kullanıcı 'info@onhas.com.tr' + Purelymail şifresi olmalı; "
+            "Gmail kullanacaksanız sunucu 'smtp.gmail.com', şifre Google uygulama şifresi olmalı."
+        )
     except Exception as exc:
         app.logger.warning("E-posta gönderilemedi: %s", exc)
         return False, str(exc)
@@ -1067,6 +1074,9 @@ def admin_ayarlar():
                     continue
                 if setting_key in ("smtp_host", "smtp_user", "smtp_from", "smtp_to"):
                     value = value.strip()
+                    if value and "@" not in value:
+                        flash(f"{setting_key.replace('smtp_', '').capitalize()} e-posta biçiminde olmalı (ör. info@onhas.com.tr) — kaydedilmedi.", "warning")
+                        continue
                 # Bağlantı alanlarında yalnız http(s) kabul et (javascript: vb. engellenir)
                 if setting_key in ("instagram_url", "facebook_url", "youtube_url"):
                     value = value.strip()
