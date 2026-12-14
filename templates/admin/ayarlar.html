@@ -211,6 +211,45 @@
                         </div>
                     </div>
 
+                    <!-- E-posta / SMTP -->
+                    <div class="settings-card">
+                        <h6><i class="bi bi-envelope-at me-2" style="color: var(--accent);"></i>E-posta Gönderimi (SMTP)</h6>
+                        <p class="card-desc">İletişim formundan gelen mesajlar bu sunucu üzerinden e-postaya dönüşür. Purelymail için: sunucu <code>smtp.purelymail.com</code>, port <code>587</code> (STARTTLS; 465 bu sunucudan kapalı), kullanıcı <code>info@onhas.com.tr</code>. Gmail kullanacaksanız: <code>smtp.gmail.com</code>, port <code>587</code>, kullanıcı Gmail adresiniz, şifre yerine Google "uygulama şifresi".</p>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">SMTP Sunucusu</label>
+                                <input type="text" name="setting_smtp_host" class="form-control"
+                                       value="{{ site.smtp_host or '' }}" placeholder="smtp.purelymail.com">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Port</label>
+                                <input type="text" name="setting_smtp_port" class="form-control"
+                                       value="{{ site.smtp_port or '587' }}" placeholder="587">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Kullanıcı (tam adres)</label>
+                                <input type="text" name="setting_smtp_user" class="form-control"
+                                       value="{{ site.smtp_user or '' }}" placeholder="info@onhas.com.tr">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Şifre {% if site.smtp_pass %}<span class="text-success">(kayıtlı)</span>{% endif %}</label>
+                                <input type="password" name="setting_smtp_pass" class="form-control"
+                                       value="" autocomplete="new-password"
+                                       placeholder="{% if site.smtp_pass %}Değiştirmemek için boş bırakın{% else %}Uygulama şifresi{% endif %}">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Gönderen (From)</label>
+                                <input type="text" name="setting_smtp_from" class="form-control"
+                                       value="{{ site.smtp_from or '' }}" placeholder="info@onhas.com.tr">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Alıcı (bildirim gidecek adres)</label>
+                                <input type="text" name="setting_smtp_to" class="form-control"
+                                       value="{{ site.smtp_to or '' }}" placeholder="info@onhas.com.tr">
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Admin Şifre Değiştirme -->
                     <div class="settings-card">
                         <h6><i class="bi bi-shield-lock me-2" style="color: #dc3545;"></i>Admin Şifresi</h6>
@@ -239,6 +278,15 @@
                     </div>
                 </form>
             </div>
+
+            <!-- SMTP testi (ayrı form; ana ayar formunun içine iç içe konamaz) -->
+            <form method="POST" action="{{ url_for('admin_smtp_test') }}" class="text-end mt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-send me-1"></i>Test maili gönder
+                </button>
+                <span class="text-muted ms-2" style="font-size: .78rem;">Kaydettikten sonra deneyin; mail <code>{{ site.smtp_to or site.email or 'info@onhas.com.tr' }}</code> adresine gider.</span>
+            </form>
         </main>
     </div>
 

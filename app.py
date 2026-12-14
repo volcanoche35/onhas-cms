@@ -88,6 +88,7 @@ IZINLI_AYARLAR = {
     "site_title", "site_description", "email", "telefon", "whatsapp",
     "instagram_url", "instagram_kullanici", "facebook_url", "youtube_url",
     "adres", "harita_embed", "calisma_saatleri",
+    "smtp_host", "smtp_port", "smtp_user", "smtp_pass", "smtp_from", "smtp_to",
 }
 
 IZINLI_HARITA_HOST = ("www.google.com", "google.com", "maps.google.com", "www.google.com.tr")
@@ -391,30 +392,64 @@ def benzersiz_slug(db, temel, proje_id=None):
         i += 1
 
 
-def mail_gonder(konu, govde, yanit_adresi=None):
-    """SMTP ayarlıysa e-posta gönderir. Ayarsızsa sessizce False döner."""
-    host = os.environ.get("SMTP_HOST")
-    user = os.environ.get("SMTP_USER")
+def _smtp_ayar(anahtar, env_adi, varsayilan=""):
+    """Önce panel ayarı (settings tablosu), sonra ortam değişkeni."""
+    deger = ""
+    try:
+        deger = (get_setting(anahtar, "") or "").strip()
+    except Exception:
+        deger = ""
+    if not deger:
+        deger = (os.environ.get(env_adi, "") or "").strip()
+    return deger or varsayilan
+
+
+def mail_gonder_detay(konu, govde, yanit_adresi=None):
+    """E-postayı gönderir; (başarılı_mı, hata_mesajı) döndürür.
+
+    Ayarlar panelden (Ayarlar → E-posta/SMTP) okunur; panelde boşsa ortam
+    değişkenleri (SMTP_HOST vb.) kullanılır. Böylece müşteri panelden
+    değiştirebilir, sunucu tarafında sır dosyası zorunlu olmaz.
+    """
+    host = _smtp_ayar("smtp_host", "SMTP_HOST")
+    user = _smtp_ayar("smtp_user", "SMTP_USER")
+    sifre = _smtp_ayar("smtp_pass", "SMTP_PASS")
     if not host or not user:
-        return False
-    port = int(os.environ.get("SMTP_PORT", "587"))
-    alici = os.environ.get("CONTACT_TO") or get_setting("email", "info@onhas.com.tr")
+        return False, "SMTP sunucusu tanımlı değil."
+    try:
+        port = int(_smtp_ayar("smtp_port", "SMTP_PORT", "587"))
+    except ValueError:
+        port = 587
+    alici = _smtp_ayar("smtp_to", "CONTACT_TO") or get_setting("email", "info@onhas.com.tr")
+    gonderen = _smtp_ayar("smtp_from", "SMTP_FROM") or user
+
     msg = EmailMessage()
     msg["Subject"] = konu
-    msg["From"] = os.environ.get("SMTP_FROM", user)
+    msg["From"] = gonderen
     msg["To"] = alici
     if yanit_adresi:
         msg["Reply-To"] = yanit_adresi
     msg.set_content(govde)
     try:
-        with smtplib.SMTP(host, port, timeout=15) as sunucu:
-            sunucu.starttls()
-            sunucu.login(user, os.environ.get("SMTP_PASS", ""))
-            sunucu.send_message(msg)
-        return True
-    except Exception as exc:  # ağ/kimlik hatası forma yansımasın, mesaj DB'de duruyor
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, timeout=15) as sunucu:
+                sunucu.login(user, sifre)
+                sunucu.send_message(msg)
+        else:
+            with smtplib.SMTP(host, port, timeout=15) as sunucu:
+                sunucu.starttls()
+                sunucu.login(user, sifre)
+                sunucu.send_message(msg)
+        return True, ""
+    except Exception as exc:
         app.logger.warning("E-posta gönderilemedi: %s", exc)
-        return False
+        return False, str(exc)
+
+
+def mail_gonder(konu, govde, yanit_adresi=None):
+    """Kısayol: yalnız başarı bilgisini döndürür."""
+    ok, _ = mail_gonder_detay(konu, govde, yanit_adresi)
+    return ok
 
 
 GORSEL_UZANTILAR = {"png", "jpg", "jpeg", "gif", "webp"}
@@ -980,6 +1015,21 @@ def admin_proje_sil(proje_id):
     return redirect(url_for("admin_projeler"))
 
 
+@app.route("/yonetim/panel/smtp-test", methods=["POST"])
+@login_required
+def admin_smtp_test():
+    ok, hata = mail_gonder_detay(
+        "[Onhas] SMTP testi",
+        "Bu mesaj yönetim panelindeki 'Test maili gönder' düğmesiyle gönderildi.\n"
+        "Aldıysanız form bildirimleri de çalışıyor demektir.",
+    )
+    if ok:
+        flash("Test maili gönderildi. Gelen kutusunu (ve spam klasörünü) kontrol edin.", "success")
+    else:
+        flash(f"Test maili gönderilemedi: {hata}", "danger")
+    return redirect(url_for("admin_ayarlar"))
+
+
 @app.route("/yonetim/panel/mesajlar", methods=["GET", "POST"])
 @login_required
 def admin_mesajlar():
@@ -1012,6 +1062,11 @@ def admin_ayarlar():
                 if setting_key not in IZINLI_AYARLAR:
                     continue   # beyaz liste dışındaki anahtar yazılmaz
                 value = request.form.get(key, "")
+                # SMTP şifresi: alan boş bırakıldıysa mevcut şifre korunur
+                if setting_key == "smtp_pass" and not value.strip():
+                    continue
+                if setting_key in ("smtp_host", "smtp_user", "smtp_from", "smtp_to"):
+                    value = value.strip()
                 # Bağlantı alanlarında yalnız http(s) kabul et (javascript: vb. engellenir)
                 if setting_key in ("instagram_url", "facebook_url", "youtube_url"):
                     value = value.strip()

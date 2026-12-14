@@ -4,3 +4,4 @@ instance/*.db-journal
 instance/*.db
 instance/*.db-shm
 instance/*.db-wal
+.smtp_pass
