@@ -1280,3 +1280,31 @@ else:
     # Initialize DB on import (for gunicorn/wsgi)
     with app.app_context():
         init_db()
+
+# ---------------------------------------------------------------------------
+# Statik dosyalar için gzip (CSS/JS/SVG) — 691 KB'lık three.js gibi dosyaları ~4x küçültür
+# ---------------------------------------------------------------------------
+import gzip as _gzip
+
+
+@app.after_request
+def static_sikistir(response):
+    try:
+        if (
+            request.path.startswith("/static/")
+            and response.status_code == 200
+            and "gzip" in (request.headers.get("Accept-Encoding") or "")
+            and response.mimetype in ("text/css", "text/javascript", "application/javascript",
+                                      "image/svg+xml", "application/json")
+        ):
+            response.direct_passthrough = False   # stream yerine belleğe al (gzip için gerekli)
+            veri = response.get_data()
+            if len(veri) > 700:
+                sikistirilmis = _gzip.compress(veri, 6)
+                response.set_data(sikistirilmis)
+                response.headers["Content-Encoding"] = "gzip"
+                response.headers["Content-Length"] = str(len(sikistirilmis))
+                response.headers["Vary"] = "Accept-Encoding"
+    except Exception:
+        pass
+    return response

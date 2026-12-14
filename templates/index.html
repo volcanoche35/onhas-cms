@@ -28,15 +28,13 @@
             </div>
             <div class="col-lg-6">
                 <div class="hero-visual hero-visual--cizim">
-                    <div class="hero-slides" data-rotate="3000">
-                        <img src="{{ url_for('static', filename='img/hero-vinc.svg') }}" class="hero-slide is-active"
+                    <div class="hero-stage">
+                        <!-- Three.js sahnesi buraya çizilir; WebGL yoksa/az hareket tercihinde statik çizim görünür -->
+                        <canvas id="heroLogoCanvas" class="hero-canvas"
+                                role="img" aria-label="Onhas İnşaat logosunun üç boyutlu sıfırdan inşası"></canvas>
+                        <img id="heroLogoFallback" class="hero-fallback"
+                             src="{{ url_for('static', filename='img/hero-vinc.svg') }}"
                              alt="Kule vinç ile kat montajı — izometrik çizim" width="640" height="520" fetchpriority="high">
-                        <img src="{{ url_for('static', filename='img/hero-ekskavator.svg') }}" class="hero-slide"
-                             alt="Ekskavatör ile temel kazısı — izometrik çizim" width="640" height="520" loading="lazy">
-                        <img src="{{ url_for('static', filename='img/hero-tugla.svg') }}" class="hero-slide"
-                             alt="Tuğla duvar örümü — izometrik çizim" width="640" height="520" loading="lazy">
-                        <img src="{{ url_for('static', filename='img/hero-vaziyet.svg') }}" class="hero-slide"
-                             alt="Şantiye vaziyet planı — izometrik çizim" width="640" height="520" loading="lazy">
                     </div>
                     <span class="hero-visual__frame" aria-hidden="true"></span>
                 </div>
@@ -200,4 +198,8 @@
         </div>
     </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" nonce="{{ csp_nonce }}" src="{{ url_for('static', filename='js/hero-logo.js') }}"></script>
 {% endblock %}

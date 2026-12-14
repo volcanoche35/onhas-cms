@@ -180,3 +180,15 @@ SMTP bilgileri hâlâ eksik; form mesajları `messages` tablosunda birikiyor.
   force-push). Repo yedeği: `/root/backups/onhas-repo-yedek-*.git`. Commit hash'leri değişti.
 - Tek seferlik DB yedeği: `/root/backups/onhas-son-*.db` (otomatik yedek cron'u bilinçli olarak yok).
 - `instance/` ve `static/uploads/` sahipliği 1001:1001 (konteyner `USER app`).
+
+## 17. Hero: Three.js ile 3B logo inşası (2026-12-14)
+
+Ana sayfa hero'sundaki 4 parçalı SVG slayt galerisi kaldırıldı; yerine logo sıfırdan inşa ediliyormuş gibi 3B animasyon geldi.
+
+- Dosyalar: `static/js/hero-logo.js` (sahne + zaman çizelgesi), `static/js/vendor/three.module.min.js` (0.170, yerel kopya — CDN bağımlılığı yok), `static/js/vendor/SVGLoader.js` (import satırı yerel kopyaya yönlendirildi).
+- Logo geometrisi: `onhas-logo.svg`'nin 7 kelime-markası path'i (O, N, H, A, S + 2 kırmızı şevron) `SVGLoader` ile ekstrüde edilir; tagline path'i dahil edilmez.
+- Döngü 12 sn: 0-0.7 ızgara → 0.7-4.6 sırayla (soldan sağa) parçalar tel kafes→katı olarak uçar/kilitlenir → 4.6-9.4 sergileme (salınım + altın ışık süpürmesi) → 9.4-11.4 çözülme → baştan.
+- `prefers-reduced-motion: reduce` → tek statik kare; WebGL yoksa `heroLogoFallback` (hero-vinc.svg) görünür; IntersectionObserver + `document.hidden` ile görünmezken durur.
+- İşaretçi (pointer) paralaksı camera'da; tema sabit koyu (`data-theme="dark"`).
+- `app.py`: `/static/` altındaki metin tabanlı dosyalar için **gzip** eklendi (`static_sikistir`) — three.js 691 KB → 171 KB. Cache-Control hâlâ no-cache (ETag ile 304).
+- Ölçümler (canlı, headless Chrome): canvas 544×470, 7. saniye parlak piksel ~7.2k, JS/CSP hatası 0, yatay taşma yok; mobil 390px'te canvas 364×310 aynı kadraj.
